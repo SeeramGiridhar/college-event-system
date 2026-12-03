@@ -16,6 +16,6 @@
     "@playwright/test": "^1.59.1",
     "firebase": "^10.14.1",
     "jsdom": "^25.0.1",
-    "vitest": "^2.1.8"
+    "vitest": "^5.1.2"
   }
 }
