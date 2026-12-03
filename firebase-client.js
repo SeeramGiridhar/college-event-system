@@ -198,7 +198,11 @@ async function authSendPasswordReset(email) {
   await _auth.sendPasswordResetEmail(email.trim().toLowerCase());
 }
 
-async function authUpdatePassword(newPassword) {
+async function authUpdatePassword(newPassword, oobCode = null) {
+  if (oobCode) {
+    await _auth.confirmPasswordReset(oobCode, newPassword);
+    return;
+  }
   const user = _auth.currentUser;
   if (!user) throw new Error('Not authenticated');
   await user.updatePassword(newPassword);
@@ -220,22 +224,31 @@ async function getMyProfile() {
   const user = _auth.currentUser;
   if (!user) return null;
   const isMaster = (user.email || '').trim().toLowerCase() === 'seeramgiridhar22@gmail.com';
-  try {
-    const snap = await _db.collection('users').doc(user.uid).get();
-    if (!snap.exists) {
-      return isMaster ? { id: user.uid, full_name: user.displayName || 'Master Admin', roll_number: 'ADMIN', role: 'admin', email: user.email } : null;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const snap = await _db.collection('users').doc(user.uid).get();
+      if (!snap.exists) {
+        return isMaster ? { id: user.uid, full_name: user.displayName || 'Master Admin', roll_number: 'ADMIN', role: 'admin', email: user.email } : null;
+      }
+      const d = snap.data();
+      return {
+        id: snap.id,
+        full_name: d.name || 'Student',
+        roll_number: d.rollNumber || '',
+        role: isMaster ? 'admin' : (d.role || 'student'),
+        email: d.email || user.email
+      };
+    } catch (err) {
+      if (attempt === 0) {
+        await new Promise((r) => setTimeout(r, 150));
+        continue;
+      }
+      console.warn('getMyProfile error:', err.message);
+      if (isMaster) {
+        return { id: user.uid, full_name: user.displayName || 'Master Admin', roll_number: 'ADMIN', role: 'admin', email: user.email };
+      }
+      throw err;
     }
-    const d = snap.data();
-    return {
-      id: snap.id,
-      full_name: d.name || 'Student',
-      roll_number: d.rollNumber || '',
-      role: isMaster ? 'admin' : (d.role || 'student'),
-      email: d.email || user.email
-    };
-  } catch (err) {
-    console.warn('getMyProfile error:', err.message);
-    return isMaster ? { id: user.uid, full_name: user.displayName || 'Master Admin', roll_number: 'ADMIN', role: 'admin', email: user.email } : null;
   }
 }
 
@@ -336,11 +349,16 @@ async function apiFetchEventById(id, bypassCache = false) {
     const cached = eventLRUCache.get(id);
     if (cached) return cached;
   }
-  const doc = await _db.collection('events').doc(id).get();
-  if (!doc.exists) return null;
-  const ev = _shapeEvent(doc);
-  eventLRUCache.put(id, ev);
-  return ev;
+  try {
+    const doc = await _db.collection('events').doc(id).get();
+    if (!doc.exists) return null;
+    const ev = _shapeEvent(doc);
+    eventLRUCache.put(id, ev);
+    return ev;
+  } catch (err) {
+    if (err.code === 'permission-denied') return null;
+    throw err;
+  }
 }
 
 async function apiCreateEvent({ title, date, time, venue, description, capacity }) {
@@ -690,8 +708,8 @@ function teardownRealtime() { _unsubscribeAll(); }
 function csvSafeCell(val) {
   const s = String(val ?? '');
   const trimmed = s.trim();
-  const escaped = (trimmed.startsWith('=') || trimmed.startsWith('+') || trimmed.startsWith('-') || trimmed.startsWith('@'))
-    ? "'" + s : s;
+  const isFormula = /^[=+\-@\t\r\v]/.test(s) || /^[=+\-@\t\r\v]/.test(trimmed);
+  const escaped = isFormula ? "'" + s : s;
   return '"' + escaped.replace(/"/g, '""') + '"';
 }
 

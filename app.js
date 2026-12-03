@@ -19,8 +19,95 @@ let _regsRenderSeq = 0;
 let _studentEventsRenderSeq = 0;
 let _adminEventsRenderSeq = 0;
 let _adminAuthInProgress = false;
+let _studentAuthInProgress = false;
 let _signUpInProgress = false;
+let _pendingResetOobCode = null;
 let _lastActiveElement = null;
+let _turnstileEnabled = false;
+let _turnstileSitekey = null;
+const _turnstileWidgets = {};
+
+const _TURNSTILE_SURFACES = {
+  register: { el: 'regTurnstile', action: 'signup' },
+  login: { el: 'loginTurnstile', action: 'login' },
+  forgot_password: { el: 'fpTurnstile', action: 'forgot_password' },
+  admin_login: { el: 'adminTurnstile', action: 'admin_login' }
+};
+
+function _renderVisibleTurnstileSurface(surfaceKey) {
+  if (!_turnstileEnabled || !_turnstileSitekey || !window.turnstile) return;
+  const cfg = _TURNSTILE_SURFACES[surfaceKey];
+  if (!cfg) return;
+  const container = document.getElementById(cfg.el);
+  if (!container || container.offsetParent === null) return;
+  if (_turnstileWidgets[surfaceKey] !== undefined) return;
+  _turnstileWidgets[surfaceKey] = window.turnstile.render('#' + cfg.el, {
+    sitekey: _turnstileSitekey,
+    action: cfg.action,
+    theme: 'light'
+  });
+}
+
+async function initTurnstile() {
+  try {
+    const res = await fetch('/api/turnstile-config', { signal: AbortSignal.timeout(3000) });
+    if (!res.ok) return;
+    const cfg = await res.json();
+    if (!cfg || !cfg.enabled || !cfg.sitekey) return;
+    _turnstileEnabled = true;
+    _turnstileSitekey = cfg.sitekey;
+    await loadScript('https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit');
+    Object.keys(_TURNSTILE_SURFACES).forEach(_renderVisibleTurnstileSurface);
+  } catch (e) {
+    // Graceful no-op when served outside Cloudflare Worker
+  }
+}
+
+async function verifyTurnstileSurface(surfaceKey, msgEl) {
+  if (!_turnstileEnabled) return true;
+  const cfg = _TURNSTILE_SURFACES[surfaceKey];
+  if (!cfg) return true;
+  if (_turnstileWidgets[surfaceKey] === undefined) {
+    _renderVisibleTurnstileSurface(surfaceKey);
+  }
+  const wid = _turnstileWidgets[surfaceKey];
+  const token = (wid !== undefined && window.turnstile) ? window.turnstile.getResponse(wid) : '';
+  if (!token) {
+    if (msgEl) {
+      msgEl.textContent = 'Please complete the human verification check.';
+      msgEl.className = 'mt-2 text-xs font-medium text-rose-600';
+    }
+    return false;
+  }
+
+  try {
+    const r = await fetch('/api/verify-turnstile', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ token, action: cfg.action }),
+      signal: AbortSignal.timeout(10000)
+    });
+    const out = await r.json().catch(() => ({ ok: false }));
+    if (!r.ok || !out.ok) {
+      if (msgEl) {
+        msgEl.textContent = 'Human verification failed. Please complete the check again.';
+        msgEl.className = 'mt-2 text-xs font-medium text-rose-600';
+      }
+      return false;
+    }
+    return true;
+  } catch (err) {
+    if (msgEl) {
+      msgEl.textContent = 'Verification service unreachable. Please retry.';
+      msgEl.className = 'mt-2 text-xs font-medium text-rose-600';
+    }
+    return false;
+  } finally {
+    if (wid !== undefined && window.turnstile) {
+      try { window.turnstile.reset(wid); } catch (e) {}
+    }
+  }
+}
 
 function loadScript(src) {
   return new Promise((resolve, reject) => {
@@ -184,6 +271,8 @@ function switchWindow(windowName) {
     adminWin.classList.add('hidden');
     studentBtn.className = 'px-4 py-1.5 rounded-full text-xs font-semibold transition-all duration-200 bg-blue-600 text-white shadow-md';
     adminBtn.className = 'px-4 py-1.5 rounded-full text-xs font-semibold transition-all duration-200 text-slate-300 hover:text-white';
+    studentBtn.setAttribute('aria-selected', 'true');
+    adminBtn.setAttribute('aria-selected', 'false');
     headerSub.textContent = 'Student portal & event registrations';
     const adminMsg = document.getElementById('adminLoginMsg');
     if (adminMsg) adminMsg.textContent = '';
@@ -198,6 +287,8 @@ function switchWindow(windowName) {
     adminWin.classList.remove('hidden');
     adminBtn.className = 'px-4 py-1.5 rounded-full text-xs font-semibold transition-all duration-200 bg-amber-500 text-white shadow-md';
     studentBtn.className = 'px-4 py-1.5 rounded-full text-xs font-semibold transition-all duration-200 text-slate-300 hover:text-white';
+    adminBtn.setAttribute('aria-selected', 'true');
+    studentBtn.setAttribute('aria-selected', 'false');
     headerSub.textContent = 'Admin management & ticket verification gateway';
     const loginMsg = document.getElementById('loginMsg');
     if (loginMsg) loginMsg.textContent = '';
@@ -235,6 +326,9 @@ function switchStudentSub(subName) {
   btnReg.className = 'px-4 py-1.5 rounded-full text-xs font-semibold transition-all text-slate-600 hover:text-slate-900';
   btnLogin.className = 'px-4 py-1.5 rounded-full text-xs font-semibold transition-all text-slate-600 hover:text-slate-900';
   btnDash.className = 'px-4 py-1.5 rounded-full text-xs font-semibold transition-all text-slate-600 hover:text-slate-900';
+  btnReg.setAttribute('aria-selected', 'false');
+  btnLogin.setAttribute('aria-selected', 'false');
+  btnDash.setAttribute('aria-selected', 'false');
 
   if (!isStudentActive) {
     // Logged out or in Admin mode: show Register & Login tabs, keep Dashboard hidden
@@ -253,12 +347,17 @@ function switchStudentSub(subName) {
   if (subName === 'register') {
     regSub.classList.remove('hidden');
     btnReg.className = 'px-4 py-1.5 rounded-full text-xs font-semibold transition-all bg-white text-slate-900 shadow-sm';
+    btnReg.setAttribute('aria-selected', 'true');
+    setTimeout(() => _renderVisibleTurnstileSurface('register'), 50);
   } else if (subName === 'login') {
     loginSub.classList.remove('hidden');
     btnLogin.className = 'px-4 py-1.5 rounded-full text-xs font-semibold transition-all bg-white text-slate-900 shadow-sm';
+    btnLogin.setAttribute('aria-selected', 'true');
+    setTimeout(() => _renderVisibleTurnstileSurface('login'), 50);
   } else if (subName === 'dashboard') {
     dashSub.classList.remove('hidden');
     btnDash.className = 'px-4 py-1.5 rounded-full text-xs font-semibold transition-all bg-white text-slate-900 shadow-sm';
+    btnDash.setAttribute('aria-selected', 'true');
     renderStudentDashboard();
   }
 }
@@ -278,6 +377,7 @@ function toggleAdminDashboardView(isLoggedIn, preserveMsg = false) {
     loginCard.classList.remove('hidden');
     dashboardContent.classList.add('hidden');
     clearAdminLogin(preserveMsg);
+    setTimeout(() => _renderVisibleTurnstileSurface('admin_login'), 50);
   }
 }
 
@@ -298,6 +398,8 @@ async function handleStudentRegister() {
     regMsg.className = 'mt-3 text-xs font-medium text-rose-600';
     return;
   }
+
+  if (!(await verifyTurnstileSurface('register', regMsg))) return;
 
   regMsg.textContent = 'Creating account...';
   regMsg.className = 'mt-3 text-xs font-medium text-blue-600';
@@ -376,9 +478,12 @@ async function handleStudentLogin() {
     return;
   }
 
+  if (!(await verifyTurnstileSurface('login', loginMsg))) return;
+
   loginMsg.textContent = 'Authenticating...';
   loginMsg.className = 'text-xs font-medium text-blue-600';
 
+  _studentAuthInProgress = true;
   try {
     await authSignIn({ email, password: pass });
     sessionStorage.setItem('cem_active_portal', 'student');
@@ -394,6 +499,29 @@ async function handleStudentLogin() {
     } else {
       switchStudentSub('dashboard');
     }
+
+    setupRealtime({
+      onEventsChange: () => {
+        _cachedStudentEvents = null;
+        if (!document.getElementById('studentWindow').classList.contains('hidden')) {
+          renderStudentEvents(true);
+        } else {
+          _cachedAdminEvents = null;
+          renderAdminDashboard();
+        }
+      },
+      onRegsChange: () => {
+        _cachedStudentEvents = null;
+        if (!document.getElementById('studentWindow').classList.contains('hidden')) {
+          renderStudentEvents(true);
+          renderStudentMyRegistrations();
+        } else {
+          renderAdminStats();
+          renderAdminEventSummaryTable();
+          renderAdminAllRegistrationsList();
+        }
+      }
+    });
   } catch (err) {
     console.error('Login error:', err);
     let msg = err.message || 'Login failed.';
@@ -404,6 +532,8 @@ async function handleStudentLogin() {
     }
     loginMsg.textContent = msg;
     loginMsg.className = 'text-xs font-medium text-rose-600';
+  } finally {
+    _studentAuthInProgress = false;
   }
 }
 
@@ -502,7 +632,10 @@ function toggleForgotPasswordModal(show) {
     modal.classList.remove('hidden');
     document.getElementById('fpEmail').value = '';
     document.getElementById('fpMsg').textContent = '';
-    setTimeout(() => document.getElementById('fpEmail')?.focus(), 50);
+    setTimeout(() => {
+      document.getElementById('fpEmail')?.focus();
+      _renderVisibleTurnstileSurface('forgot_password');
+    }, 50);
   } else {
     modal.classList.add('hidden');
     if (_lastActiveElement) {
@@ -521,6 +654,8 @@ async function handleForgotPasswordSubmit() {
     msgEl.className = 'text-xs font-medium text-rose-600';
     return;
   }
+
+  if (!(await verifyTurnstileSurface('forgot_password', msgEl))) return;
 
   msgEl.textContent = 'Sending password reset email...';
   msgEl.className = 'text-xs font-medium text-blue-600';
@@ -581,7 +716,8 @@ async function handleUpdatePasswordSubmit() {
   msgEl.className = 'text-xs font-medium text-blue-600';
 
   try {
-    await authUpdatePassword(p1);
+    await authUpdatePassword(p1, _pendingResetOobCode);
+    _pendingResetOobCode = null;
     msgEl.textContent = 'Password updated successfully!';
     msgEl.className = 'text-xs font-medium text-emerald-600';
     showModal('Password Changed', 'Your password has been successfully reset. You can now use your new password.', 'success');
@@ -612,6 +748,8 @@ async function handleAdminLogin() {
     loginMsg.className = 'text-xs font-medium text-rose-600';
     return;
   }
+
+  if (!(await verifyTurnstileSurface('admin_login', loginMsg))) return;
 
   loginMsg.textContent = 'Verifying administrative clearance...';
   loginMsg.className = 'text-xs font-medium text-amber-600';
@@ -731,7 +869,12 @@ async function handleAdminLogout() {
 // ============================================================================
 async function renderStudentDashboard() {
   const user = await authGetUser();
-  const profile = await getMyProfile();
+  let profile = null;
+  try {
+    profile = await getMyProfile();
+  } catch (e) {
+    console.warn('renderStudentDashboard profile load warning:', e.message);
+  }
 
   if (profile) {
     document.getElementById('studentWelcomeBanner').textContent = `Welcome, ${profile.full_name || 'Student'} ${profile.roll_number ? '(' + profile.roll_number + ')' : ''}`;
@@ -1082,9 +1225,9 @@ async function handleCreateEvent() {
   }
   try {
     await apiCreateEvent({ title, date, time, venue, description: desc, capacity: cap });
+    clearEventForm(true);
     msgEl.textContent = 'Event published successfully!';
     msgEl.className = 'mt-2 text-xs font-medium text-emerald-600';
-    clearEventForm();
     await renderAdminDashboard();
   } catch (err) {
     console.error('Create event error:', err);
@@ -1098,7 +1241,7 @@ async function handleCreateEvent() {
   }
 }
 
-function clearEventForm() {
+function clearEventForm(preserveMsg = false) {
   document.getElementById('evTitle').value = '';
   document.getElementById('evDate').value = '';
   document.getElementById('evTime').value = '';
@@ -1107,24 +1250,32 @@ function clearEventForm() {
   if (document.getElementById('evCapacity')) {
     document.getElementById('evCapacity').value = '100';
   }
-  document.getElementById('eventMsg').textContent = '';
+  if (!preserveMsg) document.getElementById('eventMsg').textContent = '';
 }
 
 // Edit Event Modal
 async function openEditEventModal(id) {
-  const event = await apiFetchEventById(id, true);
-  if (!event) return;
-  _lastActiveElement = document.activeElement;
-  document.getElementById('editEvId').value = event.id;
-  document.getElementById('editEvTitle').value = event.title;
-  document.getElementById('editEvDate').value = event.date;
-  document.getElementById('editEvTime').value = event.time || '';
-  document.getElementById('editEvVenue').value = event.venue || '';
-  document.getElementById('editEvCapacity').value = event.capacity;
-  document.getElementById('editEvDesc').value = event.description || '';
-  document.getElementById('editEvMsg').textContent = '';
-  document.getElementById('editEventModal').classList.remove('hidden');
-  setTimeout(() => document.getElementById('editEvTitle')?.focus(), 50);
+  try {
+    const event = await apiFetchEventById(id, true);
+    if (!event) {
+      showModal('Not Found', 'Event could not be loaded.', 'error');
+      return;
+    }
+    _lastActiveElement = document.activeElement;
+    document.getElementById('editEvId').value = event.id;
+    document.getElementById('editEvTitle').value = event.title;
+    document.getElementById('editEvDate').value = event.date;
+    document.getElementById('editEvTime').value = event.time || '';
+    document.getElementById('editEvVenue').value = event.venue || '';
+    document.getElementById('editEvCapacity').value = event.capacity;
+    document.getElementById('editEvDesc').value = event.description || '';
+    document.getElementById('editEvMsg').textContent = '';
+    document.getElementById('editEventModal').classList.remove('hidden');
+    setTimeout(() => document.getElementById('editEvTitle')?.focus(), 50);
+  } catch (err) {
+    console.error('Open edit event modal error:', err);
+    showModal('Load Error', 'Could not load event details. Please retry.', 'error');
+  }
 }
 
 function closeEditEventModal() {
@@ -1679,6 +1830,22 @@ function setupKeyboardShortcuts() {
 // ============================================================================
 (function initSystem() {
   setupKeyboardShortcuts();
+  initTurnstile();
+
+  // Support Firebase password reset links (?mode=resetPassword&oobCode=...)
+  const params = new URLSearchParams(window.location.search);
+  const resetMode = params.get('mode');
+  const oobCode = params.get('oobCode');
+  if (resetMode === 'resetPassword' && oobCode) {
+    firebase.auth().verifyPasswordResetCode(oobCode)
+      .then(() => {
+        _pendingResetOobCode = oobCode;
+        openResetPasswordModal();
+      })
+      .catch(() => {
+        showModal('Invalid Reset Link', 'This password reset link is invalid or has expired.', 'error');
+      });
+  }
 
   // Synchronous portal hint on reload to prevent flashing Student Login before Admin session restores
   if (sessionStorage.getItem('cem_active_portal') === 'admin') {
@@ -1688,13 +1855,19 @@ function setupKeyboardShortcuts() {
   // Firebase onAuthStateChanged fires on every page load and login/logout
   firebase.auth().onAuthStateChanged(async (user) => {
     if (user) {
-      if (_adminAuthInProgress || _signUpInProgress) {
+      if (_adminAuthInProgress || _signUpInProgress || _studentAuthInProgress) {
         return; // Explicit login/signup flow is handling verification & transition cleanly
       }
 
       // User is signed in — read their role from Firestore
       let profile = null;
-      try { profile = await getMyProfile(); } catch (e) { console.warn(e); }
+      let profileLoadError = false;
+      try {
+        profile = await getMyProfile();
+      } catch (e) {
+        console.warn(e);
+        profileLoadError = true;
+      }
 
       const role = profile?.role || 'student';
 
@@ -1713,8 +1886,9 @@ function setupKeyboardShortcuts() {
       } else {
         if (activePortal === 'admin') sessionStorage.setItem('cem_active_portal', 'student');
         toggleAdminDashboardView(false);
-        // Enforce roll number completion for Google OAuth users even after reload
-        if (!profile || !profile.roll_number || !profile.roll_number.trim()) {
+        switchWindow('student');
+        // Enforce roll number completion only when profile actually loaded without rollNumber
+        if (!profileLoadError && (!profile || !profile.roll_number || !profile.roll_number.trim())) {
           openCompleteProfileModal();
         } else {
           switchStudentSub('dashboard');

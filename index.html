@@ -99,12 +99,12 @@
           --:-- --, --- -- ----
         </div>
 
-        <div class="flex items-center bg-slate-800 p-1 rounded-full border border-slate-700">
-          <button id="tabStudentBtn" onclick="switchWindow('student')"
+        <div role="tablist" aria-label="Portal switcher" class="flex items-center bg-slate-800 p-1 rounded-full border border-slate-700">
+          <button id="tabStudentBtn" role="tab" aria-selected="true" onclick="switchWindow('student')"
             class="px-4 py-1.5 rounded-full text-xs font-semibold transition-all duration-200 bg-blue-600 text-white shadow-md">
             👨‍🎓 Student Portal
           </button>
-          <button id="tabAdminBtn" onclick="switchWindow('admin')"
+          <button id="tabAdminBtn" role="tab" aria-selected="false" onclick="switchWindow('admin')"
             class="px-4 py-1.5 rounded-full text-xs font-semibold transition-all duration-200 text-slate-300 hover:text-white">
             🛡️ Admin Portal
           </button>
@@ -127,12 +127,12 @@
               <p class="text-xs text-slate-500" id="studentStatusText">Register or login with your email address.</p>
             </div>
           </div>
-          <div id="studentNavTabs" class="flex items-center bg-slate-100 p-1 rounded-full border border-slate-200 w-full sm:w-auto justify-center">
-            <button onclick="switchStudentSub('register')" id="subBtnRegister"
+          <div id="studentNavTabs" role="tablist" aria-label="Student access tabs" class="flex items-center bg-slate-100 p-1 rounded-full border border-slate-200 w-full sm:w-auto justify-center">
+            <button role="tab" aria-selected="false" onclick="switchStudentSub('register')" id="subBtnRegister"
               class="px-4 py-1.5 rounded-full text-xs font-semibold transition-all text-slate-600 hover:text-slate-900">Register</button>
-            <button onclick="switchStudentSub('login')" id="subBtnLogin"
+            <button role="tab" aria-selected="true" onclick="switchStudentSub('login')" id="subBtnLogin"
               class="px-4 py-1.5 rounded-full text-xs font-semibold transition-all bg-white text-slate-900 shadow-sm">Login</button>
-            <button onclick="switchStudentSub('dashboard')" id="subBtnDashboard"
+            <button role="tab" aria-selected="false" onclick="switchStudentSub('dashboard')" id="subBtnDashboard"
               class="px-4 py-1.5 rounded-full text-xs font-semibold transition-all text-slate-600 hover:text-slate-900 hidden">Dashboard</button>
           </div>
         </div>
@@ -179,6 +179,7 @@
             </div>
 
             <div class="mt-6">
+              <div id="regTurnstile" class="mb-3 overflow-hidden relative" style="min-height: 65px;"></div>
               <div class="flex items-center gap-3">
                 <button onclick="handleStudentRegister()"
                   class="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2.5 px-4 rounded-xl text-sm transition-all shadow-md shadow-blue-500/20">Register
@@ -190,14 +191,14 @@
               <!-- Google OAuth Register Option -->
               <div class="relative my-4">
                 <div class="absolute inset-0 flex items-center"><div class="w-full border-t border-slate-200"></div></div>
-                <div class="relative flex justify-center text-xs uppercase"><span class="bg-white px-2 text-slate-400 font-medium">Or</span></div>
+                <div class="relative flex justify-center text-xs uppercase"><span class="bg-white px-2 text-slate-600 font-medium">Or</span></div>
               </div>
               <button type="button" onclick="handleGoogleSignIn()" class="w-full flex items-center justify-center gap-2 py-2.5 px-4 border border-slate-300 rounded-xl text-xs font-semibold text-slate-700 bg-white hover:bg-slate-50 transition-all shadow-sm">
                 <svg class="w-4 h-4" viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/></svg>
                 Continue with Google
               </button>
 
-              <div id="regMsg" class="mt-3 text-xs font-medium"></div>
+              <div id="regMsg" aria-live="polite" class="mt-3 text-xs font-medium"></div>
             </div>
           </div>
 
@@ -255,6 +256,7 @@
             </div>
 
             <div class="mt-6">
+              <div id="loginTurnstile" class="mb-3 overflow-hidden relative" style="min-height: 65px;"></div>
               <div class="flex items-center gap-3">
                 <button onclick="handleStudentLogin()"
                   class="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2.5 px-4 rounded-xl text-sm transition-all shadow-md shadow-blue-500/20">Login
@@ -266,7 +268,7 @@
               <!-- Google OAuth Login Option -->
               <div class="relative my-4">
                 <div class="absolute inset-0 flex items-center"><div class="w-full border-t border-slate-200"></div></div>
-                <div class="relative flex justify-center text-xs uppercase"><span class="bg-white px-2 text-slate-400 font-medium">Or</span></div>
+                <div class="relative flex justify-center text-xs uppercase"><span class="bg-white px-2 text-slate-600 font-medium">Or</span></div>
               </div>
               <button type="button" onclick="handleGoogleSignIn()" class="w-full flex items-center justify-center gap-2 py-2.5 px-4 border border-slate-300 rounded-xl text-xs font-semibold text-slate-700 bg-white hover:bg-slate-50 transition-all shadow-sm">
                 <svg class="w-4 h-4" viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/></svg>
@@ -274,7 +276,7 @@
               </button>
 
               <div class="flex items-center justify-between mt-3">
-                <div id="loginMsg" class="text-xs font-medium"></div>
+                <div id="loginMsg" aria-live="polite" class="text-xs font-medium"></div>
                 <button onclick="toggleForgotPasswordModal(true)" class="text-xs text-blue-600 hover:underline font-medium">Forgot Password?</button>
               </div>
             </div>
@@ -391,6 +393,7 @@
                   <button type="button" onclick="togglePasswordVisibility('adminPass', this)" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 p-1 text-sm focus:outline-none" title="Show/Hide password" aria-label="Toggle password visibility">👁️</button>
                 </div>
               </div>
+              <div id="adminTurnstile" class="pt-1 overflow-hidden relative" style="min-height: 65px;"></div>
               <div class="flex items-center gap-2 pt-1">
                 <button onclick="handleAdminLogin()"
                   class="flex-1 bg-slate-900 hover:bg-slate-800 text-white font-semibold py-2 px-4 rounded-lg text-xs transition-all shadow-md">Login
@@ -400,13 +403,13 @@
               </div>
               <div class="relative my-2">
                 <div class="absolute inset-0 flex items-center"><div class="w-full border-t border-slate-200"></div></div>
-                <div class="relative flex justify-center text-xs uppercase"><span class="bg-slate-50 px-2 text-slate-400 font-medium">Or</span></div>
+                <div class="relative flex justify-center text-xs uppercase"><span class="bg-slate-50 px-2 text-slate-600 font-medium">Or</span></div>
               </div>
               <button type="button" onclick="handleAdminGoogleSignIn()" class="w-full flex items-center justify-center gap-2 py-2 px-3 border border-slate-300 rounded-lg text-xs font-semibold text-slate-700 bg-white hover:bg-slate-50 transition-all shadow-sm">
                 <svg class="w-3.5 h-3.5" viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/></svg>
                 Continue with Google
               </button>
-              <div id="adminLoginMsg" class="text-xs font-medium"></div>
+              <div id="adminLoginMsg" aria-live="polite" class="text-xs font-medium"></div>
             </div>
           </div>
         </div>
@@ -492,7 +495,7 @@
                   <button onclick="clearEventForm()"
                     class="px-4 py-2.5 border border-slate-200 hover:bg-slate-50 text-slate-600 rounded-xl text-xs font-medium">Clear</button>
                 </div>
-                <div id="eventMsg" class="mt-2 text-xs font-medium"></div>
+                <div id="eventMsg" aria-live="polite" class="mt-2 text-xs font-medium"></div>
               </div>
             </div>
 
@@ -535,7 +538,7 @@
               </div>
 
               <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
-                <span id="entryMsg" class="font-medium">Ready for verification</span>
+                <span id="entryMsg" aria-live="polite" class="font-medium">Ready for verification</span>
                 <button onclick="clearEntryVerification()" class="text-slate-600 hover:text-slate-900 font-medium">Reset Gate</button>
               </div>
             </div>
@@ -649,17 +652,17 @@
     </div>
 
     <!-- Complete Profile Modal (Google OAuth first-time login) -->
-    <div id="completeProfileModal" role="dialog" aria-modal="true" class="fixed inset-0 bg-slate-950/70 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+    <div id="completeProfileModal" role="dialog" aria-modal="true" aria-labelledby="cpModalTitle" class="fixed inset-0 bg-slate-950/70 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
       <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 transform transition-all animate-fade-in space-y-4">
         <div class="flex items-center justify-between">
           <div class="flex items-center gap-3">
             <div class="w-10 h-10 rounded-xl bg-blue-100 text-blue-600 flex items-center justify-center font-bold text-lg">📝</div>
             <div>
-              <h4 class="text-base font-bold text-slate-900">Complete Your Student Profile</h4>
+              <h4 id="cpModalTitle" class="text-base font-bold text-slate-900">Complete Your Student Profile</h4>
               <p class="text-xs text-slate-500">Please provide your details before accessing events</p>
             </div>
           </div>
-          <button type="button" onclick="closeCompleteProfileModal()" class="text-slate-400 hover:text-slate-600 text-lg font-bold p-1">✕</button>
+          <button type="button" onclick="closeCompleteProfileModal()" class="text-slate-600 hover:text-slate-800 text-lg font-bold p-1" aria-label="Close modal">✕</button>
         </div>
         <div class="space-y-3 pt-2">
           <div>
@@ -674,7 +677,7 @@
               class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 font-mono [&:not(:placeholder-shown)]:uppercase"
               placeholder="e.g. 21A91A05G1" />
           </div>
-          <div id="cpMsg" class="text-xs font-medium"></div>
+          <div id="cpMsg" aria-live="polite" class="text-xs font-medium"></div>
         </div>
         <div class="flex justify-end gap-2 pt-2">
           <button type="button" onclick="closeCompleteProfileModal()" class="px-4 py-2.5 border border-slate-200 hover:bg-slate-50 text-slate-600 rounded-xl text-xs font-medium">
@@ -688,12 +691,12 @@
     </div>
 
     <!-- Forgot Password Modal -->
-    <div id="forgotPasswordModal" role="dialog" aria-modal="true" class="fixed inset-0 bg-slate-950/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+    <div id="forgotPasswordModal" role="dialog" aria-modal="true" aria-labelledby="fpModalTitle" class="fixed inset-0 bg-slate-950/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
       <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 transform transition-all animate-fade-in space-y-4">
         <div class="flex items-center gap-3">
           <div class="w-10 h-10 rounded-xl bg-amber-100 text-amber-600 flex items-center justify-center font-bold text-lg">🔑</div>
           <div>
-            <h4 class="text-base font-bold text-slate-900">Reset Password</h4>
+            <h4 id="fpModalTitle" class="text-base font-bold text-slate-900">Reset Password</h4>
             <p class="text-xs text-slate-500">Enter the email address you used to register</p>
           </div>
         </div>
@@ -704,7 +707,8 @@
               class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
               placeholder="your@email.com" />
           </div>
-          <div id="fpMsg" class="text-xs font-medium"></div>
+          <div id="fpTurnstile" class="pt-1 overflow-hidden relative" style="min-height: 65px;"></div>
+          <div id="fpMsg" aria-live="polite" class="text-xs font-medium"></div>
         </div>
         <div class="flex justify-end gap-2 pt-2">
           <button onclick="toggleForgotPasswordModal(false)" class="px-4 py-2.5 border border-slate-200 hover:bg-slate-50 text-slate-600 rounded-xl text-xs font-medium">Cancel</button>
@@ -716,12 +720,12 @@
     </div>
 
     <!-- Set New Password Modal (PASSWORD_RECOVERY) -->
-    <div id="resetPasswordModal" role="dialog" aria-modal="true" class="fixed inset-0 bg-slate-950/70 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+    <div id="resetPasswordModal" role="dialog" aria-modal="true" aria-labelledby="rpModalTitle" class="fixed inset-0 bg-slate-950/70 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
       <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 transform transition-all animate-fade-in space-y-4">
         <div class="flex items-center gap-3">
           <div class="w-10 h-10 rounded-xl bg-indigo-100 text-indigo-600 flex items-center justify-center font-bold text-lg">🔒</div>
           <div>
-            <h4 class="text-base font-bold text-slate-900">Set New Password</h4>
+            <h4 id="rpModalTitle" class="text-base font-bold text-slate-900">Set New Password</h4>
             <p class="text-xs text-slate-500">Enter your new secure account password</p>
           </div>
         </div>
@@ -744,7 +748,7 @@
               <button type="button" onclick="togglePasswordVisibility('npConfirmPass', this)" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 p-1 text-sm focus:outline-none" title="Show/Hide password" aria-label="Toggle password visibility">👁️</button>
             </div>
           </div>
-          <div id="npMsg" class="text-xs font-medium"></div>
+          <div id="npMsg" aria-live="polite" class="text-xs font-medium"></div>
         </div>
         <div class="flex justify-end gap-2 pt-2">
           <button onclick="handleUpdatePasswordSubmit()" class="w-full py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-semibold shadow-md transition-all">
@@ -755,11 +759,11 @@
     </div>
 
     <!-- Edit Event Modal -->
-    <div id="editEventModal" role="dialog" aria-modal="true" class="fixed inset-0 bg-slate-950/70 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+    <div id="editEventModal" role="dialog" aria-modal="true" aria-labelledby="editModalTitle" class="fixed inset-0 bg-slate-950/70 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
       <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 transform transition-all animate-fade-in space-y-4 max-h-[90vh] overflow-y-auto custom-scrollbar">
         <div class="flex items-center justify-between pb-3 border-b border-slate-100">
-          <h4 class="text-base font-bold text-slate-900">Edit Event</h4>
-          <button onclick="closeEditEventModal()" class="text-slate-400 hover:text-slate-600 font-bold">✕</button>
+          <h4 id="editModalTitle" class="text-base font-bold text-slate-900">Edit Event</h4>
+          <button onclick="closeEditEventModal()" class="text-slate-600 hover:text-slate-800 font-bold" aria-label="Close modal">✕</button>
         </div>
         <input type="hidden" id="editEvId" />
         <div class="space-y-3 text-xs">
@@ -789,7 +793,7 @@
             <label for="editEvDesc" class="block font-medium text-slate-700 mb-1">Description & Guidelines</label>
             <textarea id="editEvDesc" rows="3" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white text-xs"></textarea>
           </div>
-          <div id="editEvMsg" class="text-xs font-medium"></div>
+          <div id="editEvMsg" aria-live="polite" class="text-xs font-medium"></div>
         </div>
         <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
           <button onclick="closeEditEventModal()" class="px-4 py-2 border border-slate-200 rounded-xl text-xs font-medium">Cancel</button>

@@ -134,11 +134,15 @@ service cloud.firestore {
     }
 
     // Validate non-admin student counter increment for event registration
-    function isStudentEventRegistrationUpdate() {
+    // Requires event to be published, no pre-existing registration, and atomic registration creation
+    function isStudentEventRegistrationUpdate(eventId) {
       return isAuthenticated() &&
+        resource.data.status == 'published' &&
         request.resource.data.diff(resource.data).affectedKeys().hasOnly(['registeredCount']) &&
         request.resource.data.registeredCount == resource.data.registeredCount + 1 &&
-        request.resource.data.registeredCount <= resource.data.capacity;
+        request.resource.data.registeredCount <= resource.data.capacity &&
+        !exists(/databases/$(database)/documents/registrations/$(eventId + '_' + request.auth.uid)) &&
+        existsAfter(/databases/$(database)/documents/registrations/$(eventId + '_' + request.auth.uid));
     }
 
     // Validate Registration document schema and constraints
@@ -206,15 +210,19 @@ service cloud.firestore {
     // Collection: events
     // ===============================================================
     match /events/{eventId} {
-      // Authenticated users can read events
-      allow read: if isAuthenticated();
+      // Students can only read published events; Admins can read all events
+      allow read: if isAuthenticated() && (
+        resource.data.status == 'published' ||
+        isAdmin()
+      );
 
       // Only admins can create events
       allow create: if isAdmin() && isValidEvent(request.resource.data);
 
-      // Admins can update all event fields; Non-admins can ONLY increment registeredCount by 1 within capacity
+      // Admins can update all event fields; Non-admins can ONLY increment registeredCount by 1
+      // atomically alongside creating their own registration on a published event
       allow update: if isValidEvent(request.resource.data) && (
-        isStudentEventRegistrationUpdate() ||
+        isStudentEventRegistrationUpdate(eventId) ||
         isAdmin()
       );
 
@@ -237,6 +245,7 @@ service cloud.firestore {
       // - uid field must match authenticated user
       // - entered must be false
       // - User document must exist in users collection
+      // - Referenced event must be published
       // Admins can also create registrations
       allow create: if isValidRegistration(request.resource.data) && (
         (
@@ -244,7 +253,8 @@ service cloud.firestore {
           regId == request.resource.data.eventId + '_' + request.auth.uid &&
           request.resource.data.uid == request.auth.uid &&
           request.resource.data.entered == false &&
-          hasUserDoc()
+          hasUserDoc() &&
+          getAfter(/databases/$(database)/documents/events/$(request.resource.data.eventId)).data.status == 'published'
         ) ||
         isAdmin()
       );
@@ -265,8 +275,12 @@ service cloud.firestore {
     // Collection: entry_codes
     // ===============================================================
     match /entry_codes/{code} {
-      // Authenticated users can read entry codes
-      allow read: if isAuthenticated();
+      // Only the code owner or an admin can read existing entry codes (resource == null allowed for tx uniqueness check)
+      allow read: if isAuthenticated() && (
+        resource == null ||
+        resource.data.uid == request.auth.uid ||
+        isAdmin()
+      );
 
       // Authenticated users can create an entry code document ONLY if it does not already exist
       // and fields contain valid references (regId, eventId, uid == request.auth.uid)

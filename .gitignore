@@ -16,4 +16,7 @@ Thumbs.db
 scratch/
 .vscode/
 PROJECT_REPORT.md
+test-results/
+playwright-report/
+firestore-debug.log
 
