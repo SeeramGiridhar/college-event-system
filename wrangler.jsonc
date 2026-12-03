@@ -2,7 +2,11 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "college-event-hub",
   "main": "worker.js",
-  "compatibility_date": "2026-01-01",
+  "compatibility_date": "2026-09-17",
+  "vars": {
+    "TURNSTILE_HOSTNAMES": "college-event-hub.giridharpandu22.workers.dev",
+    "TURNSTILE_SITEKEY": "0x4AAAAAAGYZP0r-kE6LGZ5F"
+  },
   "assets": {
     "directory": ".",
     "binding": "ASSETS",
