@@ -4,7 +4,7 @@ import {
   assertSucceeds,
   assertFails
 } from '@firebase/rules-unit-testing';
-import { doc, getDoc, setDoc, updateDoc, deleteDoc, Timestamp } from 'firebase/firestore';
+import { doc, collection, getDoc, getDocs, setDoc, updateDoc, deleteDoc, writeBatch, Timestamp } from 'firebase/firestore';
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -55,6 +55,16 @@ describe('Layer B — Firestore Security Rules Tests (Emulator)', () => {
         rollNumber: 'ADMIN01',
         email: 'admin@college.edu',
         role: 'admin',
+        createdAt: Timestamp.now()
+      });
+      await setDoc(doc(db, 'roll_numbers', '21A91A05T1'), {
+        uid: STUDENT_A,
+        rollNumber: '21A91A05T1',
+        createdAt: Timestamp.now()
+      });
+      await setDoc(doc(db, 'roll_numbers', '21A91A05T2'), {
+        uid: STUDENT_B,
+        rollNumber: '21A91A05T2',
         createdAt: Timestamp.now()
       });
       await setDoc(doc(db, 'events', 'ev_pub'), {
@@ -130,12 +140,26 @@ describe('Layer B — Firestore Security Rules Tests (Emulator)', () => {
     await assertSucceeds(getDoc(doc(stuADb, 'users', STUDENT_A)));
     await assertFails(getDoc(doc(stuADb, 'users', STUDENT_B)));
 
-    // Student A updates own name/rollNumber/dob allowed, oversized dob & role/email escalation denied
-    await assertSucceeds(updateDoc(doc(stuADb, 'users', STUDENT_A), { name: 'TEST_Updated', rollNumber: '21A91A0599', dob: '2003-08-15' }));
+    // Student A updates own name/dob without changing rollNumber allowed; oversized dob & role/email escalation denied
+    await assertSucceeds(updateDoc(doc(stuADb, 'users', STUDENT_A), { name: 'TEST_Updated', dob: '2003-08-15' }));
     await assertFails(updateDoc(doc(stuADb, 'users', STUDENT_A), { dob: 'x'.repeat(31) }));
     await assertFails(updateDoc(doc(stuADb, 'users', STUDENT_A), { role: 'admin' }));
     await assertFails(updateDoc(doc(stuADb, 'users', STUDENT_A), { email: 'hacked@college.edu' }));
     await assertFails(deleteDoc(doc(stuADb, 'users', STUDENT_A)));
+
+    // Roll number uniqueness: Student A CANNOT claim Student B's roll number or update rollNumber without roll_numbers claim
+    await assertFails(updateDoc(doc(stuADb, 'users', STUDENT_A), { rollNumber: '21A91A0599' }));
+    await assertFails(setDoc(doc(stuADb, 'roll_numbers', '21A91A05T2'), { uid: STUDENT_A, rollNumber: '21A91A05T2' }));
+    await assertFails(getDocs(collection(stuADb, 'roll_numbers')));
+    await assertFails(updateDoc(doc(stuADb, 'roll_numbers', '21A91A05T1'), { uid: STUDENT_B }));
+    await assertFails(deleteDoc(doc(stuADb, 'roll_numbers', '21A91A05T2')));
+
+    // Student A CAN atomically claim an unclaimed roll number and update users/{uid}
+    const swapBatch = writeBatch(stuADb);
+    swapBatch.delete(doc(stuADb, 'roll_numbers', '21A91A05T1'));
+    swapBatch.set(doc(stuADb, 'roll_numbers', '21A91A0599'), { uid: STUDENT_A, rollNumber: '21A91A0599' });
+    swapBatch.update(doc(stuADb, 'users', STUDENT_A), { name: 'TEST_Updated', rollNumber: '21A91A0599', dob: '2003-08-15' });
+    await assertSucceeds(swapBatch.commit());
 
     // New student cannot self-assign role:'admin', can self-create role:'student'
     await assertFails(setDoc(doc(newStuDb, 'users', 'new-stu'), { name: 'Hacker', email: 'new@college.edu', role: 'admin' }));

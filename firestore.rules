@@ -53,6 +53,13 @@ service cloud.firestore {
     //   - code: string (optional, 1-50 chars) - entry code matching document ID
     //   - createdAt: timestamp (optional) - creation timestamp
     //
+    // Collection: roll_numbers
+    // Document ID: {roll} (Normalized uppercase Roll Number, no whitespace)
+    // Fields:
+    //   - uid: string (required, 1-100 chars) - owner Firebase Auth UID
+    //   - rollNumber: string (optional, 1-50 chars) - normalized roll number matching doc ID
+    //   - createdAt: timestamp (optional) - claim timestamp
+    //
     // ===============================================================
 
     // ===============================================================
@@ -104,6 +111,35 @@ service cloud.firestore {
     // ===============================================================
     // Domain Validators
     // ===============================================================
+
+    // Validate Roll Number reservation doc schema and format (uppercase, no whitespace)
+    function isValidRollNumberDoc(data, roll) {
+      return data.keys().hasOnly(['uid', 'rollNumber', 'createdAt']) &&
+        data.keys().hasAll(['uid']) &&
+        data.uid is string && data.uid.size() > 0 && data.uid.size() <= 100 &&
+        roll is string && roll.size() > 0 && roll.size() <= 50 &&
+        roll == roll.upper() && !roll.matches('.*\\s.*') &&
+        (!('rollNumber' in data) || data.rollNumber == roll) &&
+        (!('createdAt' in data) || data.createdAt is timestamp);
+    }
+
+    // Verify that any non-empty rollNumber on a user doc has a valid post-write claim in roll_numbers/{roll}
+    function hasValidRollClaim(userId, data) {
+      return !('rollNumber' in data) ||
+        data.rollNumber == '' ||
+        (
+          data.rollNumber == data.rollNumber.upper() &&
+          !data.rollNumber.matches('.*\\s.*') &&
+          existsAfter(/databases/$(database)/documents/roll_numbers/$(data.rollNumber)) &&
+          getAfter(/databases/$(database)/documents/roll_numbers/$(data.rollNumber)).data.uid == userId
+        );
+    }
+
+    // Check if user's rollNumber changed during update
+    function isRollUnchanged() {
+      return (!('rollNumber' in resource.data) && !('rollNumber' in request.resource.data)) ||
+        ('rollNumber' in resource.data && 'rollNumber' in request.resource.data && request.resource.data.rollNumber == resource.data.rollNumber);
+    }
 
     // Validate User document schema and constraints
     function isValidUser(data) {
@@ -187,9 +223,10 @@ service cloud.firestore {
       allow read: if isOwner(userId) || isAdmin();
 
       // On creation by authenticated user, role cannot be set to 'admin' (only 'student' or if master admin)
+      // Non-empty rollNumber must have an atomic matching claim in roll_numbers/{rollNumber}
       // Admins can also create user documents
       allow create: if isAuthenticated() && isValidUser(request.resource.data) && (
-        (isOwner(userId) && (
+        (isOwner(userId) && hasValidRollClaim(userId, request.resource.data) && (
           request.resource.data.role == 'student' ||
           isMasterAdmin()
         )) ||
@@ -197,14 +234,42 @@ service cloud.firestore {
       );
 
       // On update by user, only name, rollNumber, and dob may be modified; role and email are immutable
+      // Changing rollNumber requires an atomic claim in roll_numbers/{rollNumber} owned by the user
       // Admins can update any user document
       allow update: if isAuthenticated() && isValidUser(request.resource.data) && (
-        (isOwner(userId) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'rollNumber', 'dob'])) ||
+        (isOwner(userId) &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'rollNumber', 'dob']) &&
+          (isRollUnchanged() || hasValidRollClaim(userId, request.resource.data))
+        ) ||
         isAdmin()
       );
 
       // Only admins can delete user documents
       allow delete: if isAdmin();
+    }
+
+    // ===============================================================
+    // Collection: roll_numbers
+    // ===============================================================
+    match /roll_numbers/{roll} {
+      // Single-doc get allowed for authenticated users to check uniqueness; list disabled to prevent scraping
+      allow get: if isAuthenticated();
+      allow list: if false;
+
+      // Authenticated user can claim an unclaimed normalized roll number for themselves (or admin)
+      allow create: if isAuthenticated() &&
+        isValidRollNumberDoc(request.resource.data, roll) &&
+        !exists(/databases/$(database)/documents/roll_numbers/$(roll)) &&
+        (request.resource.data.uid == request.auth.uid || isAdmin());
+
+      // Immutable once claimed
+      allow update: if false;
+
+      // Only the owning student releasing an old roll number or an admin can delete
+      allow delete: if isAuthenticated() && (
+        resource.data.uid == request.auth.uid ||
+        isAdmin()
+      );
     }
 
     // ===============================================================

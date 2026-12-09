@@ -62,6 +62,10 @@ export async function seedEmulatorAccountsAndEvents() {
     email: { stringValue: env.TEST_STUDENT_EMAIL },
     role: { stringValue: 'student' }
   });
+  await setFirestoreDoc('roll_numbers', env.TEST_STUDENT_ROLL, {
+    uid: { stringValue: stu1Uid },
+    rollNumber: { stringValue: env.TEST_STUDENT_ROLL }
+  });
 
   const stu2Uid = await createAuthUser(env.TEST_STUDENT2_EMAIL, env.TEST_STUDENT2_PASSWORD, env.TEST_STUDENT2_NAME);
   await setFirestoreDoc('users', stu2Uid, {
@@ -69,6 +73,10 @@ export async function seedEmulatorAccountsAndEvents() {
     rollNumber: { stringValue: env.TEST_STUDENT2_ROLL },
     email: { stringValue: env.TEST_STUDENT2_EMAIL },
     role: { stringValue: 'student' }
+  });
+  await setFirestoreDoc('roll_numbers', env.TEST_STUDENT2_ROLL, {
+    uid: { stringValue: stu2Uid },
+    rollNumber: { stringValue: env.TEST_STUDENT2_ROLL }
   });
 
   const adminUid = await createAuthUser(env.TEST_ADMIN_EMAIL, env.TEST_ADMIN_PASSWORD, env.TEST_ADMIN_NAME);

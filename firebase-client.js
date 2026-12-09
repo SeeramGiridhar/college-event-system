@@ -121,21 +121,52 @@ function isFirebaseConfigured() { return !!_auth && !!_db; }
 
 // ─── AUTHENTICATION ───────────────────────────────────────────────────────────
 
+function _normalizeRollNumber(rollNumber) {
+  return String(rollNumber || '').trim().toUpperCase().replace(/\s+/g, '');
+}
+
 async function authSignUp({ email, password, fullName, rollNumber }) {
   const e = email.trim().toLowerCase();
+  const cleanRoll = _normalizeRollNumber(rollNumber);
+  if (cleanRoll && !/^[A-Z0-9_-]{1,50}$/.test(cleanRoll)) {
+    throw new Error('Roll number can only contain letters, numbers, hyphens (-) or underscores (_).');
+  }
+  let cred = null;
   try {
-    const cred = await _auth.createUserWithEmailAndPassword(e, password);
+    cred = await _auth.createUserWithEmailAndPassword(e, password);
     const uid  = cred.user.uid;
-    // Write user doc — role is always "student" on client signup; admin role is derived only from Firestore
-    await _db.collection('users').doc(uid).set({
-      name: fullName.trim() || 'Student',
-      rollNumber: rollNumber.trim().toUpperCase() || '',
-      email: e,
-      role: 'student',
-      createdAt: firebase.firestore.FieldValue.serverTimestamp()
+    const userRef = _db.collection('users').doc(uid);
+
+    // Atomic transaction: reserve roll_numbers/{cleanRoll} (must not exist) + create users/{uid}
+    await _db.runTransaction(async (tx) => {
+      if (cleanRoll) {
+        const rollRef = _db.collection('roll_numbers').doc(cleanRoll);
+        const rollSnap = await tx.get(rollRef);
+        if (rollSnap.exists && rollSnap.data()?.uid !== uid) {
+          throw new Error('roll_number_exists');
+        }
+        tx.set(rollRef, {
+          uid,
+          rollNumber: cleanRoll,
+          createdAt: firebase.firestore.FieldValue.serverTimestamp()
+        });
+      }
+      // Role is always "student" on client signup; admin role is derived only from Firestore
+      tx.set(userRef, {
+        name: fullName.trim() || 'Student',
+        rollNumber: cleanRoll,
+        email: e,
+        role: 'student',
+        createdAt: firebase.firestore.FieldValue.serverTimestamp()
+      });
     });
     return { session: cred };          // keep return shape app.js expects
   } catch (err) {
+    // Roll back orphaned Firebase Auth user if Firestore registration / roll check failed
+    if (cred && cred.user) {
+      await cred.user.delete().catch(() => {});
+      await _auth.signOut().catch(() => {});
+    }
     if (err.code === 'auth/email-already-in-use') throw new Error('user_already_exists');
     throw err;
   }
@@ -260,7 +291,10 @@ async function updateMyProfile({ fullName, rollNumber, dob }) {
   if (!cleanName || cleanName.length > 100) {
     throw new Error('Please enter a valid full name (1-100 characters).');
   }
-  const cleanRoll = (rollNumber || '').trim().toUpperCase();
+  const cleanRoll = _normalizeRollNumber(rollNumber);
+  if (cleanRoll && !/^[A-Z0-9_-]{1,50}$/.test(cleanRoll)) {
+    throw new Error('Roll number can only contain letters, numbers, hyphens (-) or underscores (_).');
+  }
   const payload = {
     name: cleanName,
     rollNumber: cleanRoll
@@ -283,20 +317,43 @@ async function updateMyProfile({ fullName, rollNumber, dob }) {
     payload.dob = cleanDob;
   }
 
-  // Role & email fields are NOT in this update — only name, rollNumber, and dob
+  // Atomic transaction: verify unique roll number ownership + release old roll + update profile
   const userRef = _db.collection('users').doc(user.uid);
-  const snap = await userRef.get();
-  if (snap.exists) {
-    await userRef.update(payload);
-  } else {
-    const isMaster = (user.email || '').trim().toLowerCase() === 'seeramgiridhar22@gmail.com';
-    await userRef.set({
-      ...payload,
-      email: (user.email || '').trim().toLowerCase(),
-      role: isMaster ? 'admin' : 'student',
-      createdAt: firebase.firestore.FieldValue.serverTimestamp()
-    });
-  }
+  const isMaster = (user.email || '').trim().toLowerCase() === 'seeramgiridhar22@gmail.com';
+  await _db.runTransaction(async (tx) => {
+    const userSnap = await tx.get(userRef);
+    const oldRoll = userSnap.exists ? _normalizeRollNumber(userSnap.data().rollNumber) : '';
+    const newRollRef = cleanRoll ? _db.collection('roll_numbers').doc(cleanRoll) : null;
+    const newRollSnap = newRollRef ? await tx.get(newRollRef) : null;
+    const oldRollRef = (oldRoll && oldRoll !== cleanRoll) ? _db.collection('roll_numbers').doc(oldRoll) : null;
+    const oldRollSnap = oldRollRef ? await tx.get(oldRollRef) : null;
+
+    if (newRollSnap && newRollSnap.exists && newRollSnap.data()?.uid !== user.uid) {
+      throw new Error('roll_number_exists');
+    }
+
+    if (oldRollRef && oldRollSnap && oldRollSnap.exists && oldRollSnap.data()?.uid === user.uid) {
+      tx.delete(oldRollRef);
+    }
+    if (newRollRef && newRollSnap && !newRollSnap.exists) {
+      tx.set(newRollRef, {
+        uid: user.uid,
+        rollNumber: cleanRoll,
+        createdAt: firebase.firestore.FieldValue.serverTimestamp()
+      });
+    }
+
+    if (userSnap.exists) {
+      tx.update(userRef, payload);
+    } else {
+      tx.set(userRef, {
+        ...payload,
+        email: (user.email || '').trim().toLowerCase(),
+        role: isMaster ? 'admin' : 'student',
+        createdAt: firebase.firestore.FieldValue.serverTimestamp()
+      });
+    }
+  });
 }
 
 // ─── EVENTS ───────────────────────────────────────────────────────────────────

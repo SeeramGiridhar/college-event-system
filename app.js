@@ -431,6 +431,8 @@ async function handleStudentRegister() {
               renderStudentEvents(true);
               renderStudentMyRegistrations();
             } else {
+              _cachedAdminEvents = null;
+              renderAdminEventsList();
               renderAdminStats();
               renderAdminEventSummaryTable();
               renderAdminAllRegistrationsList();
@@ -448,7 +450,9 @@ async function handleStudentRegister() {
   } catch (err) {
     console.error('Sign up error:', err);
     let msg = err.message || 'Registration failed.';
-    if (msg.includes('user_already_exists') || msg.includes('already registered')) {
+    if (msg.includes('roll_number_exists')) {
+      msg = 'This roll number is already registered with another account. Please check your roll number.';
+    } else if (msg.includes('user_already_exists') || msg.includes('already registered')) {
       msg = 'An account with this email already exists. Please login instead.';
     }
     regMsg.textContent = msg;
@@ -619,7 +623,9 @@ async function handleSaveCompleteProfile() {
     }, 600);
   } catch (err) {
     console.error('Profile update error:', err);
-    msgEl.textContent = err.message || 'Could not update profile.';
+    msgEl.textContent = (err.message || '').includes('roll_number_exists')
+      ? 'This roll number is already registered to another student.'
+      : (err.message || 'Could not update profile.');
     msgEl.className = 'text-xs font-medium text-rose-600';
   }
 }
@@ -697,7 +703,9 @@ async function handleSaveProfile() {
     setTimeout(() => closeProfileModal(), 450);
   } catch (err) {
     console.error('Save profile error:', err);
-    msgEl.textContent = err.message || 'Could not update profile.';
+    msgEl.textContent = (err.message || '').includes('roll_number_exists')
+      ? 'This roll number is already registered to another student.'
+      : (err.message || 'Could not update profile.');
     msgEl.className = 'text-xs font-medium text-rose-600';
   } finally {
     if (saveBtn) { saveBtn.disabled = false; saveBtn.textContent = 'Save Changes'; }
@@ -871,6 +879,8 @@ async function handleAdminLogin() {
             renderStudentEvents(true);
             renderStudentMyRegistrations();
           } else {
+            _cachedAdminEvents = null;
+            renderAdminEventsList();
             renderAdminStats();
             renderAdminEventSummaryTable();
             renderAdminAllRegistrationsList();
@@ -1182,7 +1192,7 @@ async function renderAdminDashboard() {
     ]);
     _cachedAdminEvents = events;
     await Promise.all([
-      renderAdminEventsList(events),
+      renderAdminEventsList(events, regs),
       renderAdminStats(events, regs),
       renderAdminEventSummaryTable(events, regs),
       renderAdminAllRegistrationsList(regs, profiles, events)
@@ -1197,18 +1207,31 @@ const debouncedAdminSearch = debounce((val) => {
   renderAdminEventsList();
 }, 300);
 
-async function renderAdminEventsList(preloadedEvents = null) {
+async function renderAdminEventsList(preloadedEvents = null, preloadedRegs = null) {
   const seq = ++_adminEventsRenderSeq;
   const container = document.getElementById('adminEventsList');
   if (!preloadedEvents && !_cachedAdminEvents) renderSkeletonCards(container, 2);
 
   try {
+    let regs = preloadedRegs;
     if (preloadedEvents !== null) {
       _cachedAdminEvents = preloadedEvents;
-    } else if (!_cachedAdminEvents) {
-      _cachedAdminEvents = await apiFetchEventsAdmin('');
+      if (regs === null) regs = await apiGetAllRegistrationsAdmin();
+    } else {
+      const [evList, regList] = await Promise.all([
+        _cachedAdminEvents ? Promise.resolve(_cachedAdminEvents) : apiFetchEventsAdmin(''),
+        regs !== null ? Promise.resolve(regs) : apiGetAllRegistrationsAdmin()
+      ]);
+      _cachedAdminEvents = evList;
+      regs = regList;
     }
     if (seq !== _adminEventsRenderSeq) return;
+
+    const regCountMap = {};
+    (regs || []).forEach(r => {
+      const k = r.event_id || r.eventId;
+      if (k) regCountMap[k] = (regCountMap[k] || 0) + 1;
+    });
 
     const allEvents = _cachedAdminEvents || [];
     const events = adminSearchQuery
@@ -1226,17 +1249,24 @@ async function renderAdminEventsList(preloadedEvents = null) {
     }
 
     events.forEach(ev => {
+      const regCount = regCountMap[ev.id] !== undefined ? regCountMap[ev.id] : (ev.registeredCount || 0);
+      const capacity = ev.capacity || 0;
+      const seatsLeft = Math.max(0, capacity - regCount);
+      const seatBadgeClass = seatsLeft === 0
+        ? 'bg-rose-50 text-rose-700 border border-rose-200'
+        : 'bg-emerald-50 text-emerald-700 border border-emerald-200';
       const card = document.createElement('div');
       card.className = 'p-3.5 rounded-xl border border-slate-200 bg-white hover:border-slate-300 transition-all flex flex-col justify-between gap-2.5';
       card.innerHTML = `
         <div>
           <div class="flex items-start justify-between gap-2">
             <h4 class="text-xs font-bold text-slate-900">${escapeHtml(ev.title)}</h4>
-            <span class="text-[10px] font-semibold bg-slate-100 text-slate-600 px-2 py-0.5 rounded-full shrink-0">Cap: ${escapeHtml(ev.capacity)}</span>
+            <span class="text-[10px] font-semibold bg-blue-50 text-blue-700 px-2 py-0.5 rounded-full shrink-0">${regCount} / ${escapeHtml(capacity)} Reg</span>
           </div>
           <div class="text-[11px] text-slate-500 mt-1 flex items-center gap-2 flex-wrap">
             <span>📅 ${escapeHtml(ev.date)}</span>
             <span>📍 ${escapeHtml(ev.venue || 'N/A')}</span>
+            <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full ${seatBadgeClass}">${seatsLeft === 0 ? 'Full (0 left)' : seatsLeft + ' seats left'}</span>
           </div>
         </div>
         <div class="pt-2 border-t border-slate-100 flex items-center justify-between gap-2">
@@ -1744,7 +1774,7 @@ async function renderAdminEventSummaryTable(preloadedEvents = null, preloadedReg
 
     tbody.innerHTML = '';
     if (events.length === 0 && regs.length === 0) {
-      tbody.innerHTML = '<tr><td colspan="3" class="text-center py-6 text-slate-400">No events created yet</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="4" class="text-center py-6 text-slate-400">No events created yet</td></tr>';
       return;
     }
 
@@ -1754,13 +1784,16 @@ async function renderAdminEventSummaryTable(preloadedEvents = null, preloadedReg
     events.forEach(ev => {
       const evRegs = regs.filter(r => r.event_id === ev.id);
       const regCount = evRegs.length;
+      const capacity = ev.capacity || 0;
+      const seatsLeft = Math.max(0, capacity - regCount);
       const enteredCount = evRegs.filter(r => r.entered).length;
 
       const tr = document.createElement('tr');
       tr.className = 'hover:bg-slate-50/80';
       tr.innerHTML = `
         <td class="p-2.5 font-medium text-slate-900">${escapeHtml(ev.title)}</td>
-        <td class="p-2.5 text-center font-semibold text-blue-600">${regCount}</td>
+        <td class="p-2.5 text-center font-semibold text-blue-600">${regCount} / ${escapeHtml(capacity)}</td>
+        <td class="p-2.5 text-center font-semibold ${seatsLeft === 0 ? 'text-rose-600' : 'text-slate-700'}">${seatsLeft === 0 ? '0 (Full)' : seatsLeft}</td>
         <td class="p-2.5 text-center font-semibold text-emerald-600">${enteredCount}</td>
       `;
       tbody.appendChild(tr);
@@ -1773,6 +1806,7 @@ async function renderAdminEventSummaryTable(preloadedEvents = null, preloadedReg
       tr.innerHTML = `
         <td class="p-2.5 font-medium italic text-slate-600">📦 Archived / Deleted Events</td>
         <td class="p-2.5 text-center font-semibold text-slate-700">${orphanedRegs.length}</td>
+        <td class="p-2.5 text-center text-slate-400">—</td>
         <td class="p-2.5 text-center font-semibold text-emerald-700">${orphanEntered}</td>
       `;
       tbody.appendChild(tr);
@@ -2005,6 +2039,8 @@ function setupKeyboardShortcuts() {
             renderStudentEvents(true);
             renderStudentMyRegistrations();
           } else {
+            _cachedAdminEvents = null;
+            renderAdminEventsList();
             renderAdminStats();
             renderAdminEventSummaryTable();
             renderAdminAllRegistrationsList();
@@ -2014,14 +2050,17 @@ function setupKeyboardShortcuts() {
 
     } else {
       // Signed out
+      if (_signUpInProgress || _adminAuthInProgress || _studentAuthInProgress) return;
+      const regWin = document.getElementById('subWindowRegister');
+      const isOnRegister = regWin && !regWin.classList.contains('hidden');
       stopCameraScanner();
       teardownRealtime();
-      clearPortalUIState();
       document.getElementById('subBtnDashboard').classList.add('hidden');
       const adminWin = document.getElementById('adminWindow');
-      const isOnAdminLogin = _adminAuthInProgress || (adminWin && !adminWin.classList.contains('hidden') && !document.getElementById('adminLoginCard').classList.contains('hidden'));
-      toggleAdminDashboardView(false, isOnAdminLogin);
-      if (!isOnAdminLogin) {
+      const isOnAdminLogin = adminWin && !adminWin.classList.contains('hidden') && !document.getElementById('adminLoginCard').classList.contains('hidden');
+      toggleAdminDashboardView(false, isOnAdminLogin || isOnRegister);
+      if (!isOnAdminLogin && !isOnRegister) {
+        clearPortalUIState();
         switchWindow('student');
         switchStudentSub('login');
       }

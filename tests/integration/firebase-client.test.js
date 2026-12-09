@@ -99,6 +99,15 @@ describe('Layer C — Integration Tests (firebase-client.js <-> Firebase Emulato
 
     await api.authSignOut();
     expect(await api.authGetUser()).toBeNull();
+
+    // Another user CANNOT register with already-taken roll number '21A91A0599' (and rolled-back Auth account stays clean)
+    await expect(api.authSignUp({
+      email: 'test_dup_roll@college.edu',
+      password: 'Password#123',
+      fullName: 'TEST_Dup Roll',
+      rollNumber: '21a91a0599'
+    })).rejects.toThrow('roll_number_exists');
+    expect(await api.authGetUser()).toBeNull();
   });
 
   it('TC-INT-01..09: Full Admin Event CRUD -> Student Fetch/Register/Duplicate/Capacity/Expiry -> Gate Verify/MarkEntered -> Cascade Delete', async () => {

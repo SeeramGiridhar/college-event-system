@@ -66,10 +66,16 @@ test.describe('Layer D/E/I/J/K/L — E2E, Access Control, A11y, Responsive & Tim
     await expect(page.locator('#adminLoginMsg')).toContainText('Access denied');
     await expect(page.locator('#adminDashboardContent')).toBeHidden();
 
-    // Switch back to Student Portal and register a fresh valid account via Enter key
+    // Switch back to Student Portal -> duplicate roll number rejected before valid signup
     await page.click('#tabStudentBtn');
     await page.click('#subBtnRegister');
+    await page.fill('#regRoll', ENV.TEST_STUDENT_ROLL);
     await page.fill('#regPass', 'ValidPass#123');
+    await page.locator('#regPass').press('Enter');
+    await expect(page.locator('#regMsg')).toContainText('roll number is already registered', { timeout: 10000 });
+
+    // Fix to unused roll number and register fresh valid account via Enter key
+    await page.fill('#regRoll', '21A91A05T9');
     await page.locator('#regPass').press('Enter');
     await expect(page.locator('#subWindowDashboard')).toBeVisible({ timeout: 10000 });
     await expect(page.locator('#studentWelcomeBanner')).toContainText('TEST_New Student');
@@ -277,6 +283,14 @@ test.describe('Layer D/E/I/J/K/L — E2E, Access Control, A11y, Responsive & Tim
     await expect(page.locator('#adminStatsPills')).toContainText(/Total Regs\s*1/);
     await expect(page.locator('#adminStatsPills')).toContainText(/Entered\s*0/);
     await expect(page.locator('#adminStatsPills')).toContainText(/Pending\s*1/);
+
+    // Verify Admin event card and Per-Event Summary table show Registered count & Seats Left
+    const adminSympCard = page.locator('#adminEventsList > div', { hasText: 'TEST_Tech Symposium 2099' });
+    await expect(adminSympCard).toContainText('1 / 50 Reg');
+    await expect(adminSympCard).toContainText('49 seats left');
+    const summaryRow = page.locator('#adminEventSummaryTableBody tr', { hasText: 'TEST_Tech Symposium 2099' });
+    await expect(summaryRow).toContainText('1 / 50');
+    await expect(summaryRow).toContainText('49');
 
     await page.fill('#entryCodeInput', entryCode);
     await page.click('button[onclick="handleVerifyEntryCode()"]');
