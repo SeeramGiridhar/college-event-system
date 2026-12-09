@@ -107,12 +107,13 @@ service cloud.firestore {
 
     // Validate User document schema and constraints
     function isValidUser(data) {
-      return data.keys().hasOnly(['name', 'rollNumber', 'email', 'role', 'createdAt']) &&
+      return data.keys().hasOnly(['name', 'rollNumber', 'dob', 'email', 'role', 'createdAt']) &&
         data.keys().hasAll(['name', 'email', 'role']) &&
         data.name is string && data.name.size() > 0 && data.name.size() <= 100 &&
         data.email is string && isValidEmail(data.email) && data.email.size() <= 120 &&
         data.role in ['student', 'admin'] &&
         (!('rollNumber' in data) || (data.rollNumber is string && data.rollNumber.size() <= 50)) &&
+        (!('dob' in data) || (data.dob is string && data.dob.size() <= 30)) &&
         (!('createdAt' in data) || data.createdAt is timestamp);
     }
 
@@ -195,10 +196,10 @@ service cloud.firestore {
         isAdmin()
       );
 
-      // On update by user, only name and rollNumber may be modified; role and email are immutable
+      // On update by user, only name, rollNumber, and dob may be modified; role and email are immutable
       // Admins can update any user document
       allow update: if isAuthenticated() && isValidUser(request.resource.data) && (
-        (isOwner(userId) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'rollNumber'])) ||
+        (isOwner(userId) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'rollNumber', 'dob'])) ||
         isAdmin()
       );
 

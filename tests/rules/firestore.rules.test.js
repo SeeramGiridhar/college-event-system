@@ -130,8 +130,9 @@ describe('Layer B — Firestore Security Rules Tests (Emulator)', () => {
     await assertSucceeds(getDoc(doc(stuADb, 'users', STUDENT_A)));
     await assertFails(getDoc(doc(stuADb, 'users', STUDENT_B)));
 
-    // Student A updates own name/rollNumber allowed, role/email escalation denied
-    await assertSucceeds(updateDoc(doc(stuADb, 'users', STUDENT_A), { name: 'TEST_Updated', rollNumber: '21A91A0599' }));
+    // Student A updates own name/rollNumber/dob allowed, oversized dob & role/email escalation denied
+    await assertSucceeds(updateDoc(doc(stuADb, 'users', STUDENT_A), { name: 'TEST_Updated', rollNumber: '21A91A0599', dob: '2003-08-15' }));
+    await assertFails(updateDoc(doc(stuADb, 'users', STUDENT_A), { dob: 'x'.repeat(31) }));
     await assertFails(updateDoc(doc(stuADb, 'users', STUDENT_A), { role: 'admin' }));
     await assertFails(updateDoc(doc(stuADb, 'users', STUDENT_A), { email: 'hacked@college.edu' }));
     await assertFails(deleteDoc(doc(stuADb, 'users', STUDENT_A)));

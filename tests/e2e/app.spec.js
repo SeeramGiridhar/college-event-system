@@ -96,6 +96,18 @@ test.describe('Layer D/E/I/J/K/L — E2E, Access Control, A11y, Responsive & Tim
     await page.locator('#loginPass').press('Enter');
     await expect(page.locator('#subWindowDashboard')).toBeVisible({ timeout: 10000 });
 
+    // Profile view & edit (Name + Date of Birth) + reload persistence
+    await expect(page.locator('#studentProfileMeta')).toContainText('DOB: Not set');
+    await page.click('#btnEditProfile');
+    await expect(page.locator('#editProfileModal')).toBeVisible();
+    await expect(page.locator('#profEmail')).toHaveText(ENV.TEST_STUDENT_EMAIL);
+    await page.fill('#profFullName', 'TEST_Rahul Updated');
+    await page.fill('#profDob', '2004-05-12');
+    await page.click('#btnSaveProfile');
+    await expect(page.locator('#editProfileModal')).toBeHidden({ timeout: 5000 });
+    await expect(page.locator('#studentWelcomeBanner')).toContainText('TEST_Rahul Updated');
+    await expect(page.locator('#studentProfileMeta')).toContainText('DOB: 2004-05-12');
+
     // Events loaded & expired event shows Closed
     await expect(page.locator('#studentEventsList')).toContainText('TEST_Tech Symposium 2099');
     await expect(page.locator('#studentEventsList')).toContainText('TEST_Expired Orientation');
@@ -115,6 +127,8 @@ test.describe('Layer D/E/I/J/K/L — E2E, Access Control, A11y, Responsive & Tim
     await expect(page.locator('#adminDashboardContent')).toBeHidden();
     await expect(page.locator('#studentWindow')).toBeVisible({ timeout: 10000 });
     await expect(page.locator('#subWindowDashboard')).toBeVisible({ timeout: 10000 });
+    await expect(page.locator('#studentWelcomeBanner')).toContainText('TEST_Rahul Updated');
+    await expect(page.locator('#studentProfileMeta')).toContainText('DOB: 2004-05-12');
 
     // Register for open event & verify QR Pass appears
     const openCard = page.locator('#studentEventsList > div', { hasText: 'TEST_Tech Symposium 2099' });

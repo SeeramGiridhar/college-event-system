@@ -228,13 +228,14 @@ async function getMyProfile() {
     try {
       const snap = await _db.collection('users').doc(user.uid).get();
       if (!snap.exists) {
-        return isMaster ? { id: user.uid, full_name: user.displayName || 'Master Admin', roll_number: 'ADMIN', role: 'admin', email: user.email } : null;
+        return isMaster ? { id: user.uid, full_name: user.displayName || 'Master Admin', roll_number: 'ADMIN', dob: '', role: 'admin', email: user.email } : null;
       }
       const d = snap.data();
       return {
         id: snap.id,
         full_name: d.name || 'Student',
         roll_number: d.rollNumber || '',
+        dob: d.dob || '',
         role: isMaster ? 'admin' : (d.role || 'student'),
         email: d.email || user.email
       };
@@ -245,21 +246,57 @@ async function getMyProfile() {
       }
       console.warn('getMyProfile error:', err.message);
       if (isMaster) {
-        return { id: user.uid, full_name: user.displayName || 'Master Admin', roll_number: 'ADMIN', role: 'admin', email: user.email };
+        return { id: user.uid, full_name: user.displayName || 'Master Admin', roll_number: 'ADMIN', dob: '', role: 'admin', email: user.email };
       }
       throw err;
     }
   }
 }
 
-async function updateMyProfile({ fullName, rollNumber }) {
+async function updateMyProfile({ fullName, rollNumber, dob }) {
   const user = _auth.currentUser;
   if (!user) throw new Error('Not authenticated');
-  // Role field is NOT in this update — only name & rollNumber
-  await _db.collection('users').doc(user.uid).update({
-    name: fullName.trim(),
-    rollNumber: rollNumber.trim().toUpperCase()
-  });
+  const cleanName = (fullName || '').trim();
+  if (!cleanName || cleanName.length > 100) {
+    throw new Error('Please enter a valid full name (1-100 characters).');
+  }
+  const cleanRoll = (rollNumber || '').trim().toUpperCase();
+  const payload = {
+    name: cleanName,
+    rollNumber: cleanRoll
+  };
+  if (dob !== undefined) {
+    const cleanDob = String(dob || '').trim();
+    if (cleanDob) {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(cleanDob)) {
+        throw new Error('Date of birth must be in YYYY-MM-DD format.');
+      }
+      const parsed = new Date(cleanDob + 'T00:00:00Z');
+      if (Number.isNaN(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== cleanDob) {
+        throw new Error('Please enter a valid calendar date of birth.');
+      }
+      const todayIst = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date());
+      if (cleanDob < '1900-01-01' || cleanDob > todayIst) {
+        throw new Error('Date of birth cannot be in the future.');
+      }
+    }
+    payload.dob = cleanDob;
+  }
+
+  // Role & email fields are NOT in this update — only name, rollNumber, and dob
+  const userRef = _db.collection('users').doc(user.uid);
+  const snap = await userRef.get();
+  if (snap.exists) {
+    await userRef.update(payload);
+  } else {
+    const isMaster = (user.email || '').trim().toLowerCase() === 'seeramgiridhar22@gmail.com';
+    await userRef.set({
+      ...payload,
+      email: (user.email || '').trim().toLowerCase(),
+      role: isMaster ? 'admin' : 'student',
+      createdAt: firebase.firestore.FieldValue.serverTimestamp()
+    });
+  }
 }
 
 // ─── EVENTS ───────────────────────────────────────────────────────────────────

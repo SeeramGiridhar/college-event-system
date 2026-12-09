@@ -222,6 +222,7 @@ function clearPortalUIState() {
   const setHtml = (id, html) => { const el = document.getElementById(id); if (el) el.innerHTML = html; };
   setText('studentWelcomeBanner', 'Welcome, Student');
   setText('studentEmailBanner', '');
+  setText('studentProfileMeta', '');
   setText('eventCountBadge', '0 Events');
   setText('regCountBadge', '0 Passes');
   setText('adminTotalRegsBadge', '0 Records');
@@ -623,6 +624,86 @@ async function handleSaveCompleteProfile() {
   }
 }
 
+async function openProfileModal() {
+  const modal = document.getElementById('editProfileModal');
+  if (!modal) return;
+  _lastActiveElement = document.activeElement;
+  const user = await authGetUser();
+  let profile = null;
+  try {
+    profile = await getMyProfile();
+  } catch (err) {
+    console.warn('openProfileModal load error:', err.message);
+  }
+  const emailEl = document.getElementById('profEmail');
+  const roleEl = document.getElementById('profRole');
+  const nameEl = document.getElementById('profFullName');
+  const rollEl = document.getElementById('profRollNumber');
+  const dobEl = document.getElementById('profDob');
+  const msgEl = document.getElementById('profMsg');
+
+  if (emailEl) emailEl.textContent = profile?.email || user?.email || '';
+  if (roleEl) roleEl.textContent = (profile?.role || 'student').toUpperCase();
+  if (nameEl) nameEl.value = profile?.full_name || user?.displayName || '';
+  if (rollEl) rollEl.value = profile?.roll_number || '';
+  if (dobEl) {
+    dobEl.max = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date());
+    dobEl.value = profile?.dob || '';
+  }
+  if (msgEl) msgEl.textContent = '';
+
+  modal.classList.remove('hidden');
+  setTimeout(() => nameEl?.focus(), 50);
+}
+
+function closeProfileModal() {
+  const modal = document.getElementById('editProfileModal');
+  if (modal) modal.classList.add('hidden');
+  if (_lastActiveElement && typeof _lastActiveElement.focus === 'function') {
+    _lastActiveElement.focus();
+    _lastActiveElement = null;
+  }
+}
+
+async function handleSaveProfile() {
+  const fullName = (document.getElementById('profFullName')?.value || '').trim();
+  const rollNumber = (document.getElementById('profRollNumber')?.value || '').trim().toUpperCase();
+  const dob = (document.getElementById('profDob')?.value || '').trim();
+  const msgEl = document.getElementById('profMsg');
+  const saveBtn = document.getElementById('btnSaveProfile');
+
+  if (!fullName) {
+    msgEl.textContent = 'Full name is required.';
+    msgEl.className = 'text-xs font-medium text-rose-600';
+    return;
+  }
+
+  msgEl.textContent = 'Saving profile...';
+  msgEl.className = 'text-xs font-medium text-blue-600';
+  if (saveBtn) { saveBtn.disabled = true; saveBtn.textContent = 'Saving...'; }
+
+  try {
+    await updateMyProfile({ fullName, rollNumber, dob });
+    const banner = document.getElementById('studentWelcomeBanner');
+    if (banner) {
+      banner.textContent = `Welcome, ${fullName} ${rollNumber ? '(' + rollNumber + ')' : ''}`;
+    }
+    const metaEl = document.getElementById('studentProfileMeta');
+    if (metaEl) {
+      metaEl.textContent = `DOB: ${dob || 'Not set'}`;
+    }
+    msgEl.textContent = 'Profile updated successfully!';
+    msgEl.className = 'text-xs font-medium text-emerald-600';
+    setTimeout(() => closeProfileModal(), 450);
+  } catch (err) {
+    console.error('Save profile error:', err);
+    msgEl.textContent = err.message || 'Could not update profile.';
+    msgEl.className = 'text-xs font-medium text-rose-600';
+  } finally {
+    if (saveBtn) { saveBtn.disabled = false; saveBtn.textContent = 'Save Changes'; }
+  }
+}
+
 // Forgot Password Flow
 function toggleForgotPasswordModal(show) {
   const modal = document.getElementById('forgotPasswordModal');
@@ -878,6 +959,8 @@ async function renderStudentDashboard() {
 
   if (profile) {
     document.getElementById('studentWelcomeBanner').textContent = `Welcome, ${profile.full_name || 'Student'} ${profile.roll_number ? '(' + profile.roll_number + ')' : ''}`;
+    const metaEl = document.getElementById('studentProfileMeta');
+    if (metaEl) metaEl.textContent = `DOB: ${profile.dob || 'Not set'}`;
   }
   if (user) {
     document.getElementById('studentEmailBanner').textContent = user.email;
@@ -1788,6 +1871,9 @@ function setupKeyboardShortcuts() {
   });
   onEnter('entryCodeInput', () => handleVerifyEntryCode());
   onEnter('cpRollNumber', handleSaveCompleteProfile);
+  onEnter('profFullName', handleSaveProfile);
+  onEnter('profRollNumber', handleSaveProfile);
+  onEnter('profDob', handleSaveProfile);
   onEnter('fpEmail', handleForgotPasswordSubmit);
   onEnter('npConfirmPass', handleUpdatePasswordSubmit);
   onEnter('studentEventSearch', () => {
@@ -1803,7 +1889,7 @@ function setupKeyboardShortcuts() {
 
   // Global Escape Key & Tab Focus Trap Listener for Accessible Modals
   document.addEventListener('keydown', (e) => {
-    const modalIds = ['customModal', 'editEventModal', 'resetPasswordModal', 'forgotPasswordModal', 'completeProfileModal'];
+    const modalIds = ['customModal', 'editEventModal', 'resetPasswordModal', 'forgotPasswordModal', 'completeProfileModal', 'editProfileModal'];
     const openModalEl = modalIds.map(id => document.getElementById(id)).find(el => el && !el.classList.contains('hidden'));
     if (!openModalEl) return;
 
@@ -1813,6 +1899,7 @@ function setupKeyboardShortcuts() {
       if (openModalEl.id === 'editEventModal') { closeEditEventModal(); return; }
       if (openModalEl.id === 'customModal') { closeCustomModal(); return; }
       if (openModalEl.id === 'completeProfileModal') { closeCompleteProfileModal(); return; }
+      if (openModalEl.id === 'editProfileModal') { closeProfileModal(); return; }
     }
 
     if (e.key === 'Tab') {

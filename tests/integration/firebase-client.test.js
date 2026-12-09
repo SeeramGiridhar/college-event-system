@@ -90,10 +90,12 @@ describe('Layer C — Integration Tests (firebase-client.js <-> Firebase Emulato
       email: 'test_int1@college.edu'
     });
 
-    await api.updateMyProfile({ fullName: 'TEST_Updated Name', rollNumber: '21a91a0599' });
+    await api.updateMyProfile({ fullName: 'TEST_Updated Name', rollNumber: '21a91a0599', dob: '2003-08-15' });
     const updated = await api.getMyProfile();
     expect(updated.full_name).toBe('TEST_Updated Name');
     expect(updated.roll_number).toBe('21A91A0599');
+    expect(updated.dob).toBe('2003-08-15');
+    await expect(api.updateMyProfile({ fullName: 'TEST_Updated Name', rollNumber: '21a91a0599', dob: '2099-01-01' })).rejects.toThrow('future');
 
     await api.authSignOut();
     expect(await api.authGetUser()).toBeNull();
