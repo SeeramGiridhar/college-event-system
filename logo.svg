@@ -1,14 +1,18 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+<svg width="512" height="512" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
   <defs>
-    <linearGradient id="cehGrad" x1="8" y1="6" x2="56" y2="58" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#10b981"/>
-      <stop offset="55%" stop-color="#4f46e5"/>
-      <stop offset="100%" stop-color="#1e1b4b"/>
+    <linearGradient id="cehGlassBg" x1="8" y1="6" x2="56" y2="58" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#334155"/>
+      <stop offset="55%" stop-color="#1e293b"/>
+      <stop offset="100%" stop-color="#0f172a"/>
+    </linearGradient>
+    <linearGradient id="cehShieldFill" x1="16" y1="12" x2="48" y2="52" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0.06"/>
     </linearGradient>
   </defs>
-  <rect width="64" height="64" rx="16" fill="url(#cehGrad)"/>
-  <path d="M32 10L50 18.5V32.5C50 44.5 42 52 32 55C22 52 14 44.5 14 32.5V18.5L32 10Z" fill="rgba(255,255,255,0.12)" stroke="#ffffff" stroke-width="2.6" stroke-linejoin="round"/>
-  <path d="M32 20L19 26L32 32L45 26L32 20Z" fill="#ffffff"/>
-  <path d="M23.5 29V36C23.5 38.5 27.3 40.5 32 40.5C36.7 40.5 40.5 38.5 40.5 36V29" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round"/>
-  <circle cx="44" cy="30" r="3" fill="#fbbf24"/>
+  <rect x="4" y="4" width="56" height="56" rx="16" fill="url(#cehGlassBg)" stroke="rgba(255,255,255,0.28)" stroke-width="1.5"/>
+  <path d="M32 11L50 19.5V33C50 44.5 42 52.5 32 56C22 52.5 14 44.5 14 33V19.5L32 11Z" fill="url(#cehShieldFill)" stroke="#ffffff" stroke-width="2.4" stroke-linejoin="round"/>
+  <path d="M32 22L20.5 27.5L32 33L43.5 27.5L32 22Z" fill="#ffffff"/>
+  <path d="M24.5 30.2V36.8C24.5 39.2 27.8 41.2 32 41.2C36.2 41.2 39.5 39.2 39.5 36.8V30.2" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round"/>
+  <circle cx="44" cy="31.5" r="2.8" fill="#10b981"/>
 </svg>

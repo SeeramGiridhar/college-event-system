@@ -109,9 +109,9 @@
       }
     }
 
-    /* Concept 2 Live Aurora Wallpaper + Frosted Workspace Theme */
+    /* Minimal Monochrome Obsidian Live Aurora Wallpaper + True 3D Glassmorphism */
     .ceh-wallpaper-bg {
-      background-color: #070815;
+      background-color: #07090f;
       min-height: 100vh;
       position: relative;
     }
@@ -122,57 +122,57 @@
       overflow: hidden;
       pointer-events: none;
       background:
-        radial-gradient(ellipse 80% 60% at 15% 15%, rgba(16, 185, 129, 0.22), transparent 60%),
-        radial-gradient(ellipse 75% 60% at 85% 20%, rgba(99, 102, 241, 0.28), transparent 60%),
-        radial-gradient(ellipse 70% 65% at 50% 90%, rgba(6, 182, 212, 0.18), transparent 65%),
-        linear-gradient(155deg, #070815 0%, #110f2b 52%, #052620 100%);
+        radial-gradient(ellipse 80% 60% at 18% 15%, rgba(148, 163, 184, 0.14), transparent 62%),
+        radial-gradient(ellipse 75% 60% at 85% 22%, rgba(71, 85, 105, 0.18), transparent 60%),
+        radial-gradient(ellipse 70% 65% at 50% 92%, rgba(16, 185, 129, 0.12), transparent 65%),
+        linear-gradient(155deg, #06080d 0%, #0d121d 55%, #091316 100%);
     }
     .live-orb {
       position: absolute;
       border-radius: 9999px;
-      filter: blur(72px);
-      opacity: 0.55;
+      filter: blur(80px);
+      opacity: 0.45;
       will-change: transform;
     }
     .live-orb-1 {
       width: 44vw;
       height: 44vw;
-      max-width: 540px;
-      max-height: 540px;
+      max-width: 520px;
+      max-height: 520px;
       top: -12%;
       left: -8%;
-      background: radial-gradient(circle, rgba(16, 185, 129, 0.72), rgba(5, 150, 105, 0));
+      background: radial-gradient(circle, rgba(226, 232, 240, 0.32), rgba(148, 163, 184, 0));
       animation: auroraDrift1 16s ease-in-out infinite alternate;
     }
     .live-orb-2 {
       width: 46vw;
       height: 46vw;
-      max-width: 580px;
-      max-height: 580px;
+      max-width: 560px;
+      max-height: 560px;
       top: 12%;
       right: -10%;
-      background: radial-gradient(circle, rgba(99, 102, 241, 0.72), rgba(49, 46, 129, 0));
+      background: radial-gradient(circle, rgba(100, 116, 139, 0.38), rgba(30, 41, 59, 0));
       animation: auroraDrift2 20s ease-in-out infinite alternate;
     }
     .live-orb-3 {
       width: 40vw;
       height: 40vw;
-      max-width: 480px;
-      max-height: 480px;
+      max-width: 460px;
+      max-height: 460px;
       bottom: -14%;
       left: 28%;
-      background: radial-gradient(circle, rgba(6, 182, 212, 0.52), rgba(14, 116, 144, 0));
+      background: radial-gradient(circle, rgba(16, 185, 129, 0.24), rgba(6, 78, 59, 0));
       animation: auroraDrift3 22s ease-in-out infinite alternate;
     }
     .live-grid {
       position: absolute;
       inset: 0;
       background-image:
-        linear-gradient(rgba(255, 255, 255, 0.035) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(255, 255, 255, 0.035) 1px, transparent 1px);
+        linear-gradient(rgba(255, 255, 255, 0.028) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.028) 1px, transparent 1px);
       background-size: 44px 44px;
-      mask-image: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.85) 25%, transparent 82%);
-      -webkit-mask-image: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.85) 25%, transparent 82%);
+      mask-image: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.8) 25%, transparent 82%);
+      -webkit-mask-image: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.8) 25%, transparent 82%);
       animation: gridPulse 10s ease-in-out infinite alternate;
     }
     @keyframes auroraDrift1 {
@@ -191,33 +191,63 @@
       100% { transform: translate3d(7vw, -3vh, 0) scale(0.98); }
     }
     @keyframes gridPulse {
-      0%   { opacity: 0.45; }
-      100% { opacity: 0.85; }
+      0%   { opacity: 0.4; }
+      100% { opacity: 0.8; }
     }
     @media (prefers-reduced-motion: reduce) {
       .live-orb, .live-grid { animation: none !important; }
     }
 
-    /* Concept 2 Glass Header, Portal Switcher & Hero Surfaces */
+    /* 3D Glass Surfaces, Centered Dock & Minimal Palette */
     .ceh-shell {
       position: relative;
       z-index: 10;
     }
+    .ceh-header-dock {
+      max-width: 880px;
+      width: 100%;
+      margin-left: auto;
+      margin-right: auto;
+    }
+    .ceh-access-compact {
+      max-width: 32rem;
+      width: 100%;
+      margin-left: auto;
+      margin-right: auto;
+    }
     .ceh-glass-header {
-      background: rgba(15, 13, 36, 0.76);
-      backdrop-filter: blur(18px);
-      -webkit-backdrop-filter: blur(18px);
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      box-shadow: 0 18px 45px rgba(0, 0, 0, 0.35);
+      background: linear-gradient(145deg, rgba(255, 255, 255, 0.11) 0%, rgba(255, 255, 255, 0.03) 100%);
+      backdrop-filter: blur(26px) saturate(160%);
+      -webkit-backdrop-filter: blur(26px) saturate(160%);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-top-color: rgba(255, 255, 255, 0.36);
+      border-left-color: rgba(255, 255, 255, 0.24);
+      box-shadow:
+        0 26px 52px -12px rgba(0, 0, 0, 0.72),
+        0 10px 20px -6px rgba(0, 0, 0, 0.45),
+        inset 0 1px 1.5px rgba(255, 255, 255, 0.34),
+        inset 0 -1.5px 3px rgba(0, 0, 0, 0.42);
     }
     .ceh-logo-badge {
       width: 42px;
       height: 42px;
       border-radius: 12px;
-      background: linear-gradient(135deg, #10b981, #4f46e5);
+      background: linear-gradient(145deg, rgba(255, 255, 255, 0.18), rgba(255, 255, 255, 0.05));
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      border-top-color: rgba(255, 255, 255, 0.48);
       padding: 6px;
-      box-shadow: 0 6px 20px rgba(16, 185, 129, 0.35);
+      box-shadow:
+        0 8px 20px rgba(0, 0, 0, 0.42),
+        inset 0 1px 1px rgba(255, 255, 255, 0.4);
       flex-shrink: 0;
+    }
+    .ceh-clock-pill {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-top-color: rgba(255, 255, 255, 0.24);
+      box-shadow:
+        inset 0 1.5px 4px rgba(0, 0, 0, 0.35),
+        0 1px 0 rgba(255, 255, 255, 0.1);
     }
     .ceh-switcher {
       display: inline-flex;
@@ -225,8 +255,11 @@
       gap: 4px;
       padding: 4px;
       border-radius: 14px;
-      background: rgba(255, 255, 255, 0.08);
-      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(0, 0, 0, 0.3);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow:
+        inset 0 2px 6px rgba(0, 0, 0, 0.52),
+        0 1px 0 rgba(255, 255, 255, 0.14);
     }
     .portal-tab-btn {
       display: inline-flex;
@@ -249,48 +282,94 @@
     }
     .portal-tab-btn.is-active-student {
       color: #ffffff;
-      background: linear-gradient(135deg, #10b981, #059669);
-      border-color: rgba(167, 243, 208, 0.35);
-      box-shadow: 0 4px 16px rgba(16, 185, 129, 0.4);
+      background: linear-gradient(145deg, rgba(16, 185, 129, 0.92), rgba(5, 150, 105, 0.88));
+      border-color: rgba(255, 255, 255, 0.25);
+      border-top-color: rgba(255, 255, 255, 0.55);
+      box-shadow:
+        0 6px 18px rgba(16, 185, 129, 0.32),
+        inset 0 1px 1px rgba(255, 255, 255, 0.45);
     }
     .portal-tab-btn.is-active-admin {
       color: #0f172a;
-      background: linear-gradient(135deg, #fbbf24, #f59e0b);
-      border-color: rgba(253, 230, 138, 0.55);
-      box-shadow: 0 4px 16px rgba(245, 158, 11, 0.42);
-    }
-    .ceh-hero-panel {
-      background:
-        radial-gradient(circle at 20% 20%, rgba(16, 185, 129, 0.22), transparent 55%),
-        radial-gradient(circle at 85% 80%, rgba(99, 102, 241, 0.26), transparent 55%),
-        linear-gradient(155deg, #131129 0%, #1e1b4b 55%, #064e3b 100%);
-      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: linear-gradient(145deg, rgba(255, 255, 255, 0.95), rgba(226, 232, 240, 0.88));
+      border-color: rgba(255, 255, 255, 0.7);
+      border-top-color: #ffffff;
+      box-shadow:
+        0 6px 18px rgba(0, 0, 0, 0.35),
+        inset 0 1px 1.5px #ffffff;
     }
     .ceh-student-banner {
-      background: linear-gradient(135deg, #131129 0%, #1e1b4b 45%, #059669 100%);
-      border: 1px solid rgba(110, 231, 183, 0.25);
-    }
-    .ceh-cta-emerald {
-      background: linear-gradient(135deg, #10b981, #059669);
-      color: #ffffff;
-      box-shadow: 0 8px 20px rgba(16, 185, 129, 0.28);
-    }
-    .ceh-cta-emerald:hover {
-      background: linear-gradient(135deg, #059669, #047857);
-    }
-    .ceh-cta-admin {
-      background: linear-gradient(135deg, #131129, #1e1b4b);
-      color: #ffffff;
-      box-shadow: 0 8px 20px rgba(30, 27, 75, 0.28);
-    }
-    .ceh-cta-admin:hover {
-      background: linear-gradient(135deg, #1e1b4b, #312e81);
+      background: linear-gradient(145deg, rgba(255, 255, 255, 0.11) 0%, rgba(255, 255, 255, 0.03) 100%);
+      backdrop-filter: blur(26px) saturate(160%);
+      -webkit-backdrop-filter: blur(26px) saturate(160%);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-top-color: rgba(255, 255, 255, 0.36);
+      box-shadow:
+        0 24px 48px -12px rgba(0, 0, 0, 0.68),
+        inset 0 1px 1.5px rgba(255, 255, 255, 0.3);
     }
     .ceh-glass-card {
-      background: rgba(255, 255, 255, 0.96);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
+      background: linear-gradient(145deg, rgba(255, 255, 255, 0.86) 0%, rgba(241, 245, 249, 0.74) 100%);
+      backdrop-filter: blur(26px) saturate(160%);
+      -webkit-backdrop-filter: blur(26px) saturate(160%);
+      border: 1px solid rgba(255, 255, 255, 0.56);
+      border-top-color: rgba(255, 255, 255, 0.95);
+      border-left-color: rgba(255, 255, 255, 0.8);
+      box-shadow:
+        0 28px 56px -14px rgba(2, 6, 23, 0.62),
+        0 10px 24px -6px rgba(2, 6, 23, 0.35),
+        inset 0 1.5px 2px rgba(255, 255, 255, 0.94),
+        inset 0 -2px 6px rgba(15, 23, 42, 0.08);
+    }
+    .ceh-glass-well {
+      background: rgba(15, 23, 42, 0.07);
       border: 1px solid rgba(255, 255, 255, 0.65);
+      box-shadow:
+        inset 0 2px 5px rgba(15, 23, 42, 0.08),
+        0 1px 0 rgba(255, 255, 255, 0.85);
+    }
+    .ceh-divider {
+      border-color: rgba(15, 23, 42, 0.12);
+    }
+    .ceh-glass-input {
+      background: rgba(255, 255, 255, 0.68);
+      border: 1px solid rgba(15, 23, 42, 0.12);
+      box-shadow:
+        inset 0 2px 4px rgba(15, 23, 42, 0.05),
+        0 1px 0 rgba(255, 255, 255, 0.85);
+    }
+    .ceh-glass-input:focus {
+      background: rgba(255, 255, 255, 0.94);
+      border-color: rgba(15, 23, 42, 0.35);
+      box-shadow:
+        0 0 0 3px rgba(15, 23, 42, 0.08),
+        inset 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+    .ceh-cta-emerald {
+      background: linear-gradient(145deg, #10b981, #059669);
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      border-top-color: rgba(255, 255, 255, 0.55);
+      box-shadow:
+        0 10px 24px -4px rgba(16, 185, 129, 0.38),
+        inset 0 1px 1px rgba(255, 255, 255, 0.42);
+    }
+    .ceh-cta-emerald:hover {
+      background: linear-gradient(145deg, #059669, #047857);
+      transform: translateY(-1px);
+    }
+    .ceh-cta-admin {
+      background: linear-gradient(145deg, #1e293b, #0f172a);
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-top-color: rgba(255, 255, 255, 0.35);
+      box-shadow:
+        0 10px 24px -4px rgba(15, 23, 42, 0.42),
+        inset 0 1px 1px rgba(255, 255, 255, 0.28);
+    }
+    .ceh-cta-admin:hover {
+      background: linear-gradient(145deg, #334155, #1e293b);
+      transform: translateY(-1px);
     }
   </style>
 </head>
@@ -308,15 +387,15 @@
   <div class="w-full max-w-7xl mx-auto p-3.5 sm:p-6 pb-20 sm:pb-16 flex flex-col min-h-screen ceh-shell">
 
     <!-- Top Header -->
-    <header class="ceh-glass-header text-white rounded-2xl p-4 sm:p-5 flex flex-col md:flex-row items-center justify-between gap-4">
-      <div class="flex items-center gap-3 w-full md:w-auto justify-between md:justify-start">
+    <header class="ceh-glass-header ceh-header-dock text-white rounded-2xl p-4 sm:p-5 flex flex-col md:flex-row items-center justify-between gap-4">
+      <div class="flex items-center gap-3 w-full md:w-auto justify-center md:justify-start">
         <div class="flex items-center gap-3">
           <div class="ceh-logo-badge flex items-center justify-center">
             <svg viewBox="0 0 40 40" fill="none" class="w-full h-full" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
               <path d="M20 3L34 9.5V19.5C34 28.2 28 34.4 20 37C12 34.4 6 28.2 6 19.5V9.5L20 3Z" fill="rgba(255,255,255,0.14)" stroke="white" stroke-width="2.2" stroke-linejoin="round"/>
               <path d="M20 11L11.5 15L20 19L28.5 15L20 11Z" fill="white"/>
               <path d="M14.5 17.2V22C14.5 23.8 17 25.3 20 25.3C23 25.3 25.5 23.8 25.5 22V17.2" stroke="white" stroke-width="2" stroke-linecap="round"/>
-              <circle cx="29" cy="18.5" r="2.2" fill="#fbbf24"/>
+              <circle cx="29" cy="18.5" r="2.2" fill="#10b981"/>
             </svg>
           </div>
           <div>
@@ -327,7 +406,7 @@
       </div>
 
       <div class="flex items-center gap-2 sm:gap-3 flex-wrap header-actions-wrap w-full md:w-auto">
-        <div id="liveClock" class="px-3 py-1.5 rounded-full bg-slate-900/60 border border-slate-700 text-xs font-medium text-slate-200 shadow-inner">
+        <div id="liveClock" class="ceh-clock-pill px-3 py-1.5 rounded-full text-xs font-medium text-slate-200">
           --:-- --, --- -- ----
         </div>
 
@@ -353,15 +432,15 @@
       <section id="studentWindow" class="window animate-fade-in">
 
         <!-- Student Auth Status & Tabs -->
-        <div class="ceh-glass-card rounded-2xl p-4 sm:p-5 shadow-lg mb-6 flex flex-col sm:flex-row items-center justify-between gap-4">
-          <div class="flex items-center gap-3 w-full sm:w-auto">
-            <div class="w-3 h-3 rounded-full bg-emerald-500 animate-pulse"></div>
+        <div id="studentAccessBar" class="ceh-glass-card ceh-access-compact rounded-2xl p-4 sm:p-5 mb-6 flex flex-col sm:flex-row items-center justify-between gap-4">
+          <div class="flex items-center gap-3 w-full sm:w-auto justify-center sm:justify-start">
+            <div class="w-2.5 h-2.5 rounded-full bg-emerald-500 shrink-0"></div>
             <div>
-              <h2 class="text-base font-bold text-slate-900">Student Access Center</h2>
+              <h2 class="text-sm sm:text-base font-bold text-slate-900">Student Access Center</h2>
               <p class="text-xs text-slate-600" id="studentStatusText">Register or login with your email address.</p>
             </div>
           </div>
-          <div id="studentNavTabs" role="tablist" aria-label="Student access tabs" class="flex items-center bg-slate-100 p-1 rounded-full border border-slate-200 w-full sm:w-auto justify-center">
+          <div id="studentNavTabs" role="tablist" aria-label="Student access tabs" class="ceh-glass-well flex items-center p-1 rounded-full w-full sm:w-auto justify-center shrink-0">
             <button role="tab" aria-selected="false" onclick="switchStudentSub('register')" id="subBtnRegister"
               class="px-4 py-1.5 rounded-full text-xs font-semibold transition-all text-slate-600 hover:text-slate-900">Register</button>
             <button role="tab" aria-selected="true" onclick="switchStudentSub('login')" id="subBtnLogin"
@@ -372,8 +451,8 @@
         </div>
 
         <!-- 1. Student Registration Sub-window -->
-        <div id="subWindowRegister" class="sub-window hidden ceh-glass-card rounded-2xl p-3 sm:p-4 shadow-2xl grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
-          <div class="bg-white rounded-xl p-5 sm:p-6 flex flex-col justify-between">
+        <div id="subWindowRegister" class="sub-window hidden ceh-glass-card rounded-2xl p-5 sm:p-6 max-w-lg mx-auto">
+          <div class="flex flex-col justify-between">
             <div>
               <div class="flex items-center justify-between mb-4">
                 <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2">
@@ -383,30 +462,30 @@
 
               <div class="space-y-4">
                 <div>
-                  <label for="regName" class="block text-xs font-medium text-slate-600 mb-1">Full Name</label>
+                  <label for="regName" class="block text-xs font-medium text-slate-700 mb-1">Full Name</label>
                   <input id="regName" type="text"
-                    class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"
+                    class="w-full px-3.5 py-2.5 rounded-xl ceh-glass-input text-sm focus:outline-none transition-all"
                     placeholder="e.g. Rahul Sharma" />
                 </div>
                 <div>
-                  <label for="regRoll" class="block text-xs font-medium text-slate-600 mb-1">Roll Number</label>
+                  <label for="regRoll" class="block text-xs font-medium text-slate-700 mb-1">Roll Number</label>
                   <input id="regRoll" type="text"
-                    class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all font-mono [&:not(:placeholder-shown)]:uppercase"
+                    class="w-full px-3.5 py-2.5 rounded-xl ceh-glass-input text-sm focus:outline-none transition-all font-mono [&:not(:placeholder-shown)]:uppercase"
                     placeholder="e.g. 21A91A05G1" />
                 </div>
                 <div>
-                  <label for="regEmail" class="block text-xs font-medium text-slate-600 mb-1">Email Address</label>
+                  <label for="regEmail" class="block text-xs font-medium text-slate-700 mb-1">Email Address</label>
                   <input id="regEmail" type="email"
-                    class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"
+                    class="w-full px-3.5 py-2.5 rounded-xl ceh-glass-input text-sm focus:outline-none transition-all"
                     placeholder="your@email.com" />
                 </div>
                 <div>
-                  <label for="regPass" class="block text-xs font-medium text-slate-600 mb-1">Password</label>
+                  <label for="regPass" class="block text-xs font-medium text-slate-700 mb-1">Password</label>
                   <div class="relative">
                     <input id="regPass" type="password"
-                      class="w-full px-3.5 pr-10 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"
+                      class="w-full px-3.5 pr-10 py-2.5 rounded-xl ceh-glass-input text-sm focus:outline-none transition-all"
                       placeholder="Minimum 6 characters" />
-                    <button type="button" onclick="togglePasswordVisibility('regPass', this)" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 p-1 text-sm focus:outline-none" title="Show/Hide password" aria-label="Toggle password visibility">👁️</button>
+                    <button type="button" onclick="togglePasswordVisibility('regPass', this)" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-800 p-1 text-sm focus:outline-none" title="Show/Hide password" aria-label="Toggle password visibility">👁️</button>
                   </div>
                 </div>
               </div>
@@ -419,72 +498,52 @@
                   class="flex-1 ceh-cta-emerald font-semibold py-2.5 px-4 rounded-xl text-sm transition-all">Register
                   Account</button>
                 <button onclick="clearStudentRegister()"
-                  class="px-4 py-2.5 border border-slate-200 hover:bg-slate-50 text-slate-600 rounded-xl text-sm font-medium transition-all">Clear</button>
+                  class="px-4 py-2.5 ceh-glass-input hover:bg-white text-slate-700 rounded-xl text-sm font-medium transition-all">Clear</button>
               </div>
 
               <!-- Google OAuth Register Option -->
-              <div class="relative my-4">
-                <div class="absolute inset-0 flex items-center"><div class="w-full border-t border-slate-200"></div></div>
-                <div class="relative flex justify-center text-xs uppercase"><span class="bg-white px-2 text-slate-600 font-medium">Or</span></div>
+              <div class="flex items-center gap-3 my-4">
+                <div class="flex-1 border-t ceh-divider"></div>
+                <span class="text-[11px] uppercase text-slate-500 font-semibold">Or</span>
+                <div class="flex-1 border-t ceh-divider"></div>
               </div>
-              <button type="button" onclick="handleGoogleSignIn()" class="w-full flex items-center justify-center gap-2 py-2.5 px-4 border border-slate-300 rounded-xl text-xs font-semibold text-slate-700 bg-white hover:bg-slate-50 transition-all shadow-sm">
+              <button type="button" onclick="handleGoogleSignIn()" class="w-full flex items-center justify-center gap-2 py-2.5 px-4 ceh-glass-input hover:bg-white rounded-xl text-xs font-semibold text-slate-800 transition-all">
                 <svg class="w-4 h-4" viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/></svg>
                 Continue with Google
               </button>
 
               <div id="regMsg" aria-live="polite" class="mt-3 text-xs font-medium"></div>
-            </div>
-          </div>
-
-          <div class="ceh-hero-panel text-white rounded-xl p-6 shadow-xl flex flex-col justify-between">
-            <div class="space-y-4">
-              <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-white/20 text-xs font-semibold text-emerald-300">
-                <span class="w-2 h-2 rounded-full bg-emerald-400"></span> Campus Identity Protection
+              <div class="mt-4 pt-3 border-t ceh-divider text-center text-xs text-slate-600">
+                Already registered? <button type="button" onclick="switchStudentSub('login')" class="text-slate-900 font-semibold hover:underline">Login</button>
               </div>
-              <h3 class="text-lg sm:text-xl font-bold text-white leading-snug">One Verified Student Account for All College Fests</h3>
-              <ul class="space-y-3 text-xs text-slate-200">
-                <li class="flex items-start gap-2">
-                  <span class="text-emerald-400 font-bold">✓</span> <b>Unique Roll Lock:</b> Every Roll Number is securely locked to one verified student account.
-                </li>
-                <li class="flex items-start gap-2">
-                  <span class="text-emerald-400 font-bold">✓</span> <b>Unique Entry Codes:</b> Instant 8-character gate pass + scannable QR ticket for every event.
-                </li>
-                <li class="flex items-start gap-2">
-                  <span class="text-emerald-400 font-bold">✓</span> <b>Firestore Security Rules:</b> Protected backend authorization across all student and admin data.
-                </li>
-              </ul>
-            </div>
-            <div class="mt-6 pt-4 border-t border-white/15 flex items-center justify-between text-xs text-slate-300">
-              <span>Need help? Contact college IT cell.</span>
-              <button onclick="switchStudentSub('login')" class="text-emerald-300 font-semibold hover:underline">Already registered? Login</button>
             </div>
           </div>
         </div>
 
         <!-- 2. Student Login Sub-window -->
-        <div id="subWindowLogin" class="sub-window ceh-glass-card rounded-2xl p-3 sm:p-4 shadow-2xl grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
-          <div class="bg-white rounded-xl p-5 sm:p-6 flex flex-col justify-between">
+        <div id="subWindowLogin" class="sub-window ceh-glass-card rounded-2xl p-5 sm:p-6 max-w-lg mx-auto">
+          <div class="flex flex-col justify-between">
             <div>
               <div class="flex items-center justify-between mb-4">
                 <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2">
-                  <span class="w-2 h-2 rounded-full bg-blue-600"></span> Student Portal Login
+                  <span class="w-2 h-2 rounded-full bg-emerald-500"></span> Student Portal Login
                 </h3>
               </div>
 
               <div class="space-y-4">
                 <div>
-                  <label for="loginEmail" class="block text-xs font-medium text-slate-600 mb-1">College Email</label>
+                  <label for="loginEmail" class="block text-xs font-medium text-slate-700 mb-1">College Email</label>
                   <input id="loginEmail" type="email"
-                    class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"
+                    class="w-full px-3.5 py-2.5 rounded-xl ceh-glass-input text-sm focus:outline-none transition-all"
                     placeholder="your@email.com" />
                 </div>
                 <div>
-                  <label for="loginPass" class="block text-xs font-medium text-slate-600 mb-1">Password</label>
+                  <label for="loginPass" class="block text-xs font-medium text-slate-700 mb-1">Password</label>
                   <div class="relative">
                     <input id="loginPass" type="password"
-                      class="w-full px-3.5 pr-10 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"
+                      class="w-full px-3.5 pr-10 py-2.5 rounded-xl ceh-glass-input text-sm focus:outline-none transition-all"
                       placeholder="Your password" />
-                    <button type="button" onclick="togglePasswordVisibility('loginPass', this)" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 p-1 text-sm focus:outline-none" title="Show/Hide password" aria-label="Toggle password visibility">👁️</button>
+                    <button type="button" onclick="togglePasswordVisibility('loginPass', this)" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-800 p-1 text-sm focus:outline-none" title="Show/Hide password" aria-label="Toggle password visibility">👁️</button>
                   </div>
                 </div>
               </div>
@@ -497,51 +556,27 @@
                   class="flex-1 ceh-cta-emerald font-semibold py-2.5 px-4 rounded-xl text-sm transition-all">Login
                   to Dashboard</button>
                 <button onclick="clearStudentLogin()"
-                  class="px-4 py-2.5 border border-slate-200 hover:bg-slate-50 text-slate-600 rounded-xl text-sm font-medium transition-all">Clear</button>
+                  class="px-4 py-2.5 ceh-glass-input hover:bg-white text-slate-700 rounded-xl text-sm font-medium transition-all">Clear</button>
               </div>
 
               <!-- Google OAuth Login Option -->
-              <div class="relative my-4">
-                <div class="absolute inset-0 flex items-center"><div class="w-full border-t border-slate-200"></div></div>
-                <div class="relative flex justify-center text-xs uppercase"><span class="bg-white px-2 text-slate-600 font-medium">Or</span></div>
+              <div class="flex items-center gap-3 my-4">
+                <div class="flex-1 border-t ceh-divider"></div>
+                <span class="text-[11px] uppercase text-slate-500 font-semibold">Or</span>
+                <div class="flex-1 border-t ceh-divider"></div>
               </div>
-              <button type="button" onclick="handleGoogleSignIn()" class="w-full flex items-center justify-center gap-2 py-2.5 px-4 border border-slate-300 rounded-xl text-xs font-semibold text-slate-700 bg-white hover:bg-slate-50 transition-all shadow-sm">
+              <button type="button" onclick="handleGoogleSignIn()" class="w-full flex items-center justify-center gap-2 py-2.5 px-4 ceh-glass-input hover:bg-white rounded-xl text-xs font-semibold text-slate-800 transition-all">
                 <svg class="w-4 h-4" viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/></svg>
                 Continue with Google
               </button>
 
               <div class="flex items-center justify-between mt-3">
                 <div id="loginMsg" aria-live="polite" class="text-xs font-medium"></div>
-                <button onclick="toggleForgotPasswordModal(true)" class="text-xs text-blue-600 hover:underline font-medium">Forgot Password?</button>
+                <button onclick="toggleForgotPasswordModal(true)" class="text-xs text-slate-800 hover:underline font-semibold">Forgot Password?</button>
               </div>
-            </div>
-          </div>
-
-          <div class="ceh-hero-panel text-white rounded-xl p-6 shadow-xl flex flex-col justify-between">
-            <div class="space-y-4">
-              <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-white/20 text-xs font-semibold text-emerald-300">
-                <span class="w-2 h-2 rounded-full bg-emerald-400"></span> Live Campus Portal
+              <div class="mt-4 pt-3 border-t ceh-divider text-center text-xs text-slate-600">
+                New student? <button type="button" onclick="switchStudentSub('register')" class="text-slate-900 font-semibold hover:underline">Register</button>
               </div>
-              <h3 class="text-lg sm:text-xl font-bold text-white leading-snug">
-                Campus Events, Passes &amp; Gate Check-In in One Place.
-              </h3>
-              <p class="text-xs text-slate-200 leading-relaxed">
-                Access your college events schedule, reserve your seats, manage your profile, and present unique QR entry passes at event gates.
-              </p>
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-                <div class="bg-white/10 p-3.5 rounded-xl border border-white/15 text-xs space-y-1">
-                  <div class="font-semibold text-emerald-300">⚡ Instant QR Pass</div>
-                  <div class="text-slate-200">One-tap seat lock &amp; entry scan.</div>
-                </div>
-                <div class="bg-white/10 p-3.5 rounded-xl border border-white/15 text-xs space-y-1">
-                  <div class="font-semibold text-amber-300">🛡️ Verified Access</div>
-                  <div class="text-slate-200">Official student credentials only.</div>
-                </div>
-              </div>
-            </div>
-            <div class="mt-6 pt-4 border-t border-white/15 flex items-center justify-between text-xs text-slate-300">
-              <span>Firebase Auth</span>
-              <button onclick="switchStudentSub('register')" class="text-emerald-300 font-semibold hover:underline">New student? Register</button>
             </div>
           </div>
         </div>
@@ -569,20 +604,20 @@
 
           <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
             <!-- Available Events -->
-            <div class="bg-white rounded-2xl p-4 sm:p-6 shadow-sm border border-slate-200 flex flex-col panel-adaptive">
-              <div class="flex items-center justify-between pb-4 border-b border-slate-100 mb-4">
+            <div class="ceh-glass-card rounded-2xl p-4 sm:p-6 flex flex-col panel-adaptive">
+              <div class="flex items-center justify-between pb-4 border-b ceh-divider mb-4">
                 <div>
                   <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2">
                     <span class="w-2 h-2 rounded-full bg-emerald-500"></span> Available College Events
                   </h3>
-                  <p class="text-xs text-slate-500">Browse upcoming events and register instantly</p>
+                  <p class="text-xs text-slate-600">Browse upcoming events and register instantly</p>
                 </div>
-                <span id="eventCountBadge" class="px-2.5 py-1 bg-slate-100 text-slate-700 text-xs font-semibold rounded-full shrink-0 whitespace-nowrap">0 Events</span>
+                <span id="eventCountBadge" class="ceh-glass-well px-2.5 py-1 text-slate-800 text-xs font-semibold rounded-full shrink-0 whitespace-nowrap">0 Events</span>
               </div>
               <div class="mb-3">
                 <input id="studentEventSearch" type="text" placeholder="🔍 Search events (title, venue)..."
                   aria-label="Search events by title or venue"
-                  class="w-full px-3.5 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"
+                  class="w-full px-3.5 py-2 rounded-xl ceh-glass-input text-xs focus:outline-none transition-all"
                   oninput="debouncedStudentSearch(this.value)" />
               </div>
               <div id="studentEventsList" class="flex-grow overflow-y-auto custom-scrollbar space-y-3 pr-1">
@@ -591,15 +626,15 @@
             </div>
 
             <!-- My Registrations & Entry Codes -->
-            <div class="bg-white rounded-2xl p-4 sm:p-6 shadow-sm border border-slate-200 flex flex-col panel-adaptive">
-              <div class="flex items-center justify-between pb-4 border-b border-slate-100 mb-4">
+            <div class="ceh-glass-card rounded-2xl p-4 sm:p-6 flex flex-col panel-adaptive">
+              <div class="flex items-center justify-between pb-4 border-b ceh-divider mb-4">
                 <div>
                   <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2">
-                    <span class="w-2 h-2 rounded-full bg-indigo-600"></span> My Registrations & Entry Passes
+                    <span class="w-2 h-2 rounded-full bg-slate-800"></span> My Registrations & Entry Passes
                   </h3>
-                  <p class="text-xs text-slate-500">Present your unique entry codes or QR passes at event gates</p>
+                  <p class="text-xs text-slate-600">Present your unique entry codes or QR passes at event gates</p>
                 </div>
-                <span id="regCountBadge" class="px-2.5 py-1 bg-slate-100 text-slate-700 text-xs font-semibold rounded-full shrink-0 whitespace-nowrap">0 Passes</span>
+                <span id="regCountBadge" class="ceh-glass-well px-2.5 py-1 text-slate-800 text-xs font-semibold rounded-full shrink-0 whitespace-nowrap">0 Passes</span>
               </div>
               <div id="studentMyRegsList" class="flex-grow overflow-y-auto custom-scrollbar space-y-3 pr-1">
                 <!-- Populated dynamically -->
@@ -614,40 +649,26 @@
       <section id="adminWindow" class="window hidden animate-fade-in">
 
         <!-- Admin Login Card -->
-        <div id="adminLoginCard" class="ceh-glass-card rounded-2xl p-3 sm:p-4 shadow-2xl mb-6">
-          <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6 items-stretch">
-            <div class="ceh-hero-panel text-white rounded-xl p-6 shadow-xl flex flex-col justify-between">
-              <div class="space-y-4">
-                <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-white/20 text-xs font-semibold text-amber-300">
-                  <span class="w-2 h-2 rounded-full bg-amber-400"></span> Authorized Staff Only
-                </div>
-                <h2 class="text-lg sm:text-xl font-bold text-white leading-snug">
-                  Admin &amp; Coordinator Gateway
-                </h2>
-                <p class="text-xs text-slate-200 leading-relaxed">
-                  Manage college events, track live seats &amp; attendance charts, scan student gate QR passes, and administer user roll numbers.
-                </p>
-              </div>
-              <div class="mt-6 bg-white/10 border border-white/15 rounded-xl p-3.5 text-xs text-slate-200 space-y-1">
-                <div class="font-semibold text-amber-300">🛡️ Access Verification</div>
-                <div>Administrative rights are enforced server-side via Firestore Security Rules.</div>
-              </div>
+        <div id="adminLoginCard" class="ceh-glass-card rounded-2xl p-5 sm:p-6 max-w-lg mx-auto mb-6">
+          <div class="space-y-4 flex flex-col justify-center">
+            <div class="flex items-center justify-between mb-1">
+              <h2 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full bg-slate-800"></span> Admin Portal Login
+              </h2>
             </div>
-
-            <div class="bg-white rounded-xl p-5 sm:p-6 space-y-3 flex flex-col justify-center">
               <div>
-                <label for="adminEmail" class="block text-xs font-medium text-slate-600 mb-1">Admin Email</label>
+                <label for="adminEmail" class="block text-xs font-medium text-slate-700 mb-1">Admin Email</label>
                 <input id="adminEmail" type="email"
-                  class="w-full px-3.5 py-2 rounded-lg border border-slate-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500"
+                  class="w-full px-3.5 py-2.5 rounded-xl ceh-glass-input text-sm focus:outline-none transition-all"
                   placeholder="admin@yourdomain.com" />
               </div>
               <div>
-                <label for="adminPass" class="block text-xs font-medium text-slate-600 mb-1">Password</label>
+                <label for="adminPass" class="block text-xs font-medium text-slate-700 mb-1">Password</label>
                 <div class="relative">
                   <input id="adminPass" type="password"
-                    class="w-full px-3.5 pr-10 py-2 rounded-lg border border-slate-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500"
+                    class="w-full px-3.5 pr-10 py-2.5 rounded-xl ceh-glass-input text-sm focus:outline-none transition-all"
                     placeholder="Password" />
-                  <button type="button" onclick="togglePasswordVisibility('adminPass', this)" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 p-1 text-sm focus:outline-none" title="Show/Hide password" aria-label="Toggle password visibility">👁️</button>
+                  <button type="button" onclick="togglePasswordVisibility('adminPass', this)" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-800 p-1 text-sm focus:outline-none" title="Show/Hide password" aria-label="Toggle password visibility">👁️</button>
                 </div>
               </div>
               <div id="adminTurnstile" class="pt-1 overflow-hidden relative" style="min-height: 65px;"></div>
@@ -656,18 +677,18 @@
                   class="flex-1 ceh-cta-admin font-semibold py-2.5 px-4 rounded-xl text-xs transition-all">Login
                   as Admin</button>
                 <button onclick="clearAdminLogin()"
-                  class="px-3 py-2.5 border border-slate-200 hover:bg-slate-50 text-slate-600 rounded-xl text-xs font-medium">Clear</button>
+                  class="px-3 py-2.5 ceh-glass-input hover:bg-white text-slate-700 rounded-xl text-xs font-medium transition-all">Clear</button>
               </div>
-              <div class="relative my-2">
-                <div class="absolute inset-0 flex items-center"><div class="w-full border-t border-slate-200"></div></div>
-                <div class="relative flex justify-center text-xs uppercase"><span class="bg-white px-2 text-slate-600 font-medium">Or</span></div>
+              <div class="flex items-center gap-3 my-2">
+                <div class="flex-1 border-t ceh-divider"></div>
+                <span class="text-[11px] uppercase text-slate-500 font-semibold">Or</span>
+                <div class="flex-1 border-t ceh-divider"></div>
               </div>
-              <button type="button" onclick="handleAdminGoogleSignIn()" class="w-full flex items-center justify-center gap-2 py-2 px-3 border border-slate-300 rounded-lg text-xs font-semibold text-slate-700 bg-white hover:bg-slate-50 transition-all shadow-sm">
+              <button type="button" onclick="handleAdminGoogleSignIn()" class="w-full flex items-center justify-center gap-2 py-2.5 px-3 ceh-glass-input hover:bg-white rounded-xl text-xs font-semibold text-slate-800 transition-all">
                 <svg class="w-3.5 h-3.5" viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/></svg>
                 Continue with Google
               </button>
               <div id="adminLoginMsg" aria-live="polite" class="text-xs font-medium"></div>
-            </div>
           </div>
         </div>
 
@@ -677,18 +698,18 @@
           <!-- Admin Session Banner -->
           <div class="ceh-glass-header text-white rounded-2xl p-4 sm:p-6 flex flex-col sm:flex-row items-center justify-between gap-4">
             <div class="flex items-center gap-3 w-full sm:w-auto">
-              <div class="w-10 h-10 rounded-xl bg-amber-500/20 border border-amber-500/40 flex items-center justify-center text-amber-400 font-bold text-lg shrink-0">
+              <div class="w-10 h-10 rounded-xl bg-white/10 border border-white/25 flex items-center justify-center text-white font-bold text-lg shrink-0">
                 🛡️
               </div>
               <div>
-                <div class="text-xs uppercase tracking-wider text-amber-400 font-semibold">Administrator Control Panel</div>
+                <div class="text-xs uppercase tracking-wider text-slate-300 font-semibold">Administrator Control Panel</div>
                 <h3 class="text-base sm:text-lg font-bold text-white">System Management & Verification Center</h3>
               </div>
             </div>
             <div class="flex items-center gap-2 flex-wrap w-full sm:w-auto justify-center">
-              <div class="flex items-center bg-slate-800 p-1 rounded-xl border border-slate-700" role="group" aria-label="Admin sections">
+              <div class="ceh-switcher rounded-xl p-1" role="group" aria-label="Admin sections">
                 <button type="button" id="adminTabOpsBtn" aria-pressed="true" onclick="switchAdminTab('ops')"
-                  class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-all bg-amber-500 text-white shadow-sm">
+                  class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-all bg-white text-slate-900 shadow-sm">
                   📊 Events & Gate
                 </button>
                 <button type="button" id="adminTabUsersBtn" aria-pressed="false" onclick="switchAdminTab('users')"
@@ -697,7 +718,7 @@
                 </button>
               </div>
               <button onclick="handleAdminLogout()"
-                class="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 hover:text-white rounded-xl text-xs font-semibold transition-all border border-slate-700">
+                class="ceh-clock-pill px-4 py-2 text-slate-200 hover:text-white rounded-xl text-xs font-semibold transition-all">
                 🔒 Lock Admin Session
               </button>
             </div>
@@ -708,7 +729,7 @@
           <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
 
             <!-- 1. Create New Event -->
-            <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200 flex flex-col justify-between">
+            <div class="ceh-glass-card rounded-2xl p-6 flex flex-col justify-between">
               <div>
                 <div class="flex items-center justify-between pb-3 border-b border-slate-100 mb-4">
                   <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2">
@@ -770,7 +791,7 @@
             </div>
 
             <!-- 2. Entry Code Verification Gate -->
-            <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200 flex flex-col justify-between">
+            <div class="ceh-glass-card rounded-2xl p-6 flex flex-col justify-between">
               <div>
                 <div class="flex items-center justify-between pb-3 border-b border-slate-100 mb-4">
                   <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2">
@@ -819,7 +840,7 @@
           <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
 
             <!-- Events Administration List -->
-            <div class="bg-white rounded-2xl p-4 sm:p-6 shadow-sm border border-slate-200 flex flex-col panel-adaptive-sm">
+            <div class="ceh-glass-card rounded-2xl p-4 sm:p-6 flex flex-col panel-adaptive-sm">
               <div class="flex items-center justify-between pb-3 border-b border-slate-100 mb-3">
                 <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2">
                   <span class="w-2 h-2 rounded-full bg-indigo-500"></span> Active Events Management
@@ -837,7 +858,7 @@
             </div>
 
             <!-- Attendance Pie Chart & Summary Stats -->
-            <div class="bg-white rounded-2xl p-4 sm:p-6 shadow-sm border border-slate-200 flex flex-col panel-adaptive-sm">
+            <div class="ceh-glass-card rounded-2xl p-4 sm:p-6 flex flex-col panel-adaptive-sm">
               <div class="flex items-center justify-between pb-3 border-b border-slate-100 mb-3">
                 <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2">
                   <span class="w-2 h-2 rounded-full bg-emerald-500"></span> Live Attendance Analytics
@@ -854,7 +875,7 @@
             </div>
 
             <!-- Per-Event Breakdown Table -->
-            <div class="bg-white rounded-2xl p-4 sm:p-6 shadow-sm border border-slate-200 flex flex-col panel-adaptive-sm">
+            <div class="ceh-glass-card rounded-2xl p-4 sm:p-6 flex flex-col panel-adaptive-sm">
               <div class="flex items-center justify-between pb-3 border-b border-slate-100 mb-3">
                 <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2">
                   <span class="w-2 h-2 rounded-full bg-blue-600"></span> Per-Event Summary
@@ -880,7 +901,7 @@
           </div>
 
           <!-- Bottom Row: All System Registrations Audit Log -->
-          <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200">
+          <div class="ceh-glass-card rounded-2xl p-6">
             <div class="flex items-center justify-between pb-3 border-b border-slate-100 mb-4">
               <div>
                 <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2">
@@ -898,7 +919,7 @@
 
           <!-- Users & Roll Numbers Management Panel -->
           <div id="adminUsersPanel" class="hidden space-y-4">
-            <div class="bg-white rounded-2xl p-4 sm:p-6 shadow-sm border border-slate-200 space-y-4">
+            <div class="ceh-glass-card rounded-2xl p-4 sm:p-6 space-y-4">
               <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100">
                 <div>
                   <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2">

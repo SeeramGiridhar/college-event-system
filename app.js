@@ -314,6 +314,7 @@ function switchStudentSub(subName) {
   const regSub = document.getElementById('subWindowRegister');
   const loginSub = document.getElementById('subWindowLogin');
   const dashSub = document.getElementById('subWindowDashboard');
+  const accessBar = document.getElementById('studentAccessBar');
   const btnReg = document.getElementById('subBtnRegister');
   const btnLogin = document.getElementById('subBtnLogin');
   const btnDash = document.getElementById('subBtnDashboard');
@@ -354,16 +355,19 @@ function switchStudentSub(subName) {
   }
 
   if (subName === 'register') {
+    if (accessBar) accessBar.classList.add('ceh-access-compact');
     regSub.classList.remove('hidden');
     btnReg.className = 'px-4 py-1.5 rounded-full text-xs font-semibold transition-all bg-white text-slate-900 shadow-sm';
     btnReg.setAttribute('aria-selected', 'true');
     setTimeout(() => _renderVisibleTurnstileSurface('register'), 50);
   } else if (subName === 'login') {
+    if (accessBar) accessBar.classList.add('ceh-access-compact');
     loginSub.classList.remove('hidden');
     btnLogin.className = 'px-4 py-1.5 rounded-full text-xs font-semibold transition-all bg-white text-slate-900 shadow-sm';
     btnLogin.setAttribute('aria-selected', 'true');
     setTimeout(() => _renderVisibleTurnstileSurface('login'), 50);
   } else if (subName === 'dashboard') {
+    if (accessBar) accessBar.classList.remove('ceh-access-compact');
     dashSub.classList.remove('hidden');
     btnDash.className = 'px-4 py-1.5 rounded-full text-xs font-semibold transition-all bg-white text-slate-900 shadow-sm';
     btnDash.setAttribute('aria-selected', 'true');
@@ -1920,9 +1924,9 @@ function switchAdminTab(tabName) {
     usersBtn.setAttribute('aria-pressed', isUsers ? 'true' : 'false');
     opsBtn.className = isUsers
       ? 'px-3 py-1.5 rounded-lg text-xs font-semibold transition-all text-slate-300 hover:text-white'
-      : 'px-3 py-1.5 rounded-lg text-xs font-semibold transition-all bg-amber-500 text-white shadow-sm';
+      : 'px-3 py-1.5 rounded-lg text-xs font-semibold transition-all bg-white text-slate-900 shadow-sm';
     usersBtn.className = isUsers
-      ? 'px-3 py-1.5 rounded-lg text-xs font-semibold transition-all bg-amber-500 text-white shadow-sm'
+      ? 'px-3 py-1.5 rounded-lg text-xs font-semibold transition-all bg-white text-slate-900 shadow-sm'
       : 'px-3 py-1.5 rounded-lg text-xs font-semibold transition-all text-slate-300 hover:text-white';
   }
   if (isUsers) {
