@@ -107,7 +107,7 @@ function serveBlobAsset(content, contentType, cacheControl) {
 }
 
 function cacheControlForPath(pathname) {
-  if (pathname === '/styles.css') return 'public, max-age=86400, must-revalidate';
+  if (pathname === '/styles.css' || pathname === '/logo.svg') return 'public, max-age=86400, must-revalidate';
   if (pathname === '/app.js' || pathname === '/firebase-client.js') return 'public, max-age=3600, must-revalidate';
   return 'public, max-age=0, must-revalidate';
 }

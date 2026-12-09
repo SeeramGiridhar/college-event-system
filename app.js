@@ -278,8 +278,8 @@ function switchWindow(windowName) {
   if (windowName === 'student') {
     studentWin.classList.remove('hidden');
     adminWin.classList.add('hidden');
-    studentBtn.className = 'px-4 py-1.5 rounded-full text-xs font-semibold transition-all duration-200 bg-blue-600 text-white shadow-md';
-    adminBtn.className = 'px-4 py-1.5 rounded-full text-xs font-semibold transition-all duration-200 text-slate-300 hover:text-white';
+    studentBtn.className = 'portal-tab-btn is-active-student';
+    adminBtn.className = 'portal-tab-btn';
     studentBtn.setAttribute('aria-selected', 'true');
     adminBtn.setAttribute('aria-selected', 'false');
     headerSub.textContent = 'Student portal & event registrations';
@@ -294,8 +294,8 @@ function switchWindow(windowName) {
   } else {
     studentWin.classList.add('hidden');
     adminWin.classList.remove('hidden');
-    adminBtn.className = 'px-4 py-1.5 rounded-full text-xs font-semibold transition-all duration-200 bg-amber-500 text-white shadow-md';
-    studentBtn.className = 'px-4 py-1.5 rounded-full text-xs font-semibold transition-all duration-200 text-slate-300 hover:text-white';
+    adminBtn.className = 'portal-tab-btn is-active-admin';
+    studentBtn.className = 'portal-tab-btn';
     adminBtn.setAttribute('aria-selected', 'true');
     studentBtn.setAttribute('aria-selected', 'false');
     headerSub.textContent = 'Admin management & ticket verification gateway';
