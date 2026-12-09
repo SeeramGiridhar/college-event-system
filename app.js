@@ -1226,9 +1226,13 @@ async function handleCreateEvent() {
   try {
     await apiCreateEvent({ title, date, time, venue, description: desc, capacity: cap });
     clearEventForm(true);
+    if (submitBtn) {
+      submitBtn.disabled = false;
+      submitBtn.textContent = 'Publish Event';
+    }
+    await renderAdminDashboard();
     msgEl.textContent = 'Event published successfully!';
     msgEl.className = 'mt-2 text-xs font-medium text-emerald-600';
-    await renderAdminDashboard();
   } catch (err) {
     console.error('Create event error:', err);
     msgEl.textContent = err.message || 'Failed to create event.';
@@ -1455,10 +1459,12 @@ async function handleMarkAttendeeEntered(code) {
     }
 
     showModal('Access Granted ✅', `Attendee successfully marked as ENTERED for this event!`, 'success');
-    handleVerifyEntryCode(code);
-    await renderAdminStats();
-    await renderAdminEventSummaryTable();
-    await renderAdminAllRegistrationsList();
+    await handleVerifyEntryCode(code);
+    await Promise.all([
+      renderAdminStats(),
+      renderAdminEventSummaryTable(),
+      renderAdminAllRegistrationsList()
+    ]);
   } catch (err) {
     console.error('Mark entered error:', err);
     showModal('System Error', err.message || 'Could not record admission.', 'error');
