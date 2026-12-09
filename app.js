@@ -13,8 +13,10 @@ let _cameraStarting = false;
 let _cameraCancelled = false;
 let studentSearchQuery = '';
 let adminSearchQuery = '';
+let adminUserSearchQuery = '';
 let _cachedStudentEvents = null;
 let _cachedAdminEvents = null;
+let _cachedAdminUsers = null;
 let _regsRenderSeq = 0;
 let _studentEventsRenderSeq = 0;
 let _adminEventsRenderSeq = 0;
@@ -215,6 +217,8 @@ function closeCustomModal() {
 function clearPortalUIState() {
   _cachedStudentEvents = null;
   _cachedAdminEvents = null;
+  _cachedAdminUsers = null;
+  adminUserSearchQuery = '';
   _regsRenderSeq++;
   _studentEventsRenderSeq++;
   _adminEventsRenderSeq++;
@@ -226,12 +230,16 @@ function clearPortalUIState() {
   setText('eventCountBadge', '0 Events');
   setText('regCountBadge', '0 Passes');
   setText('adminTotalRegsBadge', '0 Records');
+  setText('adminUsersCountBadge', '0 Users');
   setHtml('studentEventsList', '');
   setHtml('studentMyRegsList', '');
   setHtml('adminEventsList', '');
   setHtml('adminAllRegsList', '');
   setHtml('adminEventSummaryTableBody', '');
   setHtml('adminStatsPills', '');
+  setHtml('adminUsersList', '');
+  const syncEl = document.getElementById('adminSyncStatus');
+  if (syncEl) { syncEl.classList.add('hidden'); syncEl.textContent = ''; }
   setText('loginMsg', '');
   setText('regMsg', '');
 }
@@ -377,6 +385,7 @@ function toggleAdminDashboardView(isLoggedIn, preserveMsg = false) {
   } else {
     loginCard.classList.remove('hidden');
     dashboardContent.classList.add('hidden');
+    switchAdminTab('ops');
     clearAdminLogin(preserveMsg);
     setTimeout(() => _renderVisibleTurnstileSurface('admin_login'), 50);
   }
@@ -645,13 +654,28 @@ async function openProfileModal() {
   const roleEl = document.getElementById('profRole');
   const nameEl = document.getElementById('profFullName');
   const rollEl = document.getElementById('profRollNumber');
+  const rollHintEl = document.getElementById('profRollHint');
   const dobEl = document.getElementById('profDob');
   const msgEl = document.getElementById('profMsg');
 
   if (emailEl) emailEl.textContent = profile?.email || user?.email || '';
   if (roleEl) roleEl.textContent = (profile?.role || 'student').toUpperCase();
   if (nameEl) nameEl.value = profile?.full_name || user?.displayName || '';
-  if (rollEl) rollEl.value = profile?.roll_number || '';
+  if (rollEl) {
+    const existingRoll = (profile?.roll_number || '').trim();
+    rollEl.value = existingRoll;
+    const lockRoll = Boolean(existingRoll) && (profile?.role !== 'admin');
+    rollEl.disabled = lockRoll;
+    if (lockRoll) {
+      rollEl.classList.add('bg-slate-100', 'text-slate-500', 'cursor-not-allowed');
+      rollEl.classList.remove('bg-slate-50');
+      if (rollHintEl) rollHintEl.textContent = '🔒 Roll number is locked after registration. Contact Admin to change.';
+    } else {
+      rollEl.classList.remove('bg-slate-100', 'text-slate-500', 'cursor-not-allowed');
+      rollEl.classList.add('bg-slate-50');
+      if (rollHintEl) rollHintEl.textContent = 'Once saved, only an Admin can update your roll number.';
+    }
+  }
   if (dobEl) {
     dobEl.max = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date());
     dobEl.value = profile?.dob || '';
@@ -680,6 +704,11 @@ async function handleSaveProfile() {
 
   if (!fullName) {
     msgEl.textContent = 'Full name is required.';
+    msgEl.className = 'text-xs font-medium text-rose-600';
+    return;
+  }
+  if (!rollNumber) {
+    msgEl.textContent = 'Roll number is required.';
     msgEl.className = 'text-xs font-medium text-rose-600';
     return;
   }
@@ -1191,11 +1220,13 @@ async function renderAdminDashboard() {
       apiGetAllProfilesAdmin()
     ]);
     _cachedAdminEvents = events;
+    _cachedAdminUsers = profiles;
     await Promise.all([
       renderAdminEventsList(events, regs),
       renderAdminStats(events, regs),
       renderAdminEventSummaryTable(events, regs),
-      renderAdminAllRegistrationsList(regs, profiles, events)
+      renderAdminAllRegistrationsList(regs, profiles, events),
+      renderAdminUsersList(profiles)
     ]);
   } catch (err) {
     console.error('Render admin dashboard error:', err);
@@ -1873,6 +1904,225 @@ async function renderAdminAllRegistrationsList(preloadedRegs = null, preloadedPr
   }
 }
 
+function switchAdminTab(tabName) {
+  const opsPanel = document.getElementById('adminOpsPanel');
+  const usersPanel = document.getElementById('adminUsersPanel');
+  const opsBtn = document.getElementById('adminTabOpsBtn');
+  const usersBtn = document.getElementById('adminTabUsersBtn');
+  if (!opsPanel || !usersPanel) return;
+
+  const isUsers = tabName === 'users';
+  opsPanel.classList.toggle('hidden', isUsers);
+  usersPanel.classList.toggle('hidden', !isUsers);
+
+  if (opsBtn && usersBtn) {
+    opsBtn.setAttribute('aria-pressed', isUsers ? 'false' : 'true');
+    usersBtn.setAttribute('aria-pressed', isUsers ? 'true' : 'false');
+    opsBtn.className = isUsers
+      ? 'px-3 py-1.5 rounded-lg text-xs font-semibold transition-all text-slate-300 hover:text-white'
+      : 'px-3 py-1.5 rounded-lg text-xs font-semibold transition-all bg-amber-500 text-white shadow-sm';
+    usersBtn.className = isUsers
+      ? 'px-3 py-1.5 rounded-lg text-xs font-semibold transition-all bg-amber-500 text-white shadow-sm'
+      : 'px-3 py-1.5 rounded-lg text-xs font-semibold transition-all text-slate-300 hover:text-white';
+  }
+  if (isUsers) {
+    renderAdminUsersList();
+  }
+}
+
+const debouncedAdminUserSearch = debounce((val) => {
+  adminUserSearchQuery = (val || '').toLowerCase().trim();
+  renderAdminUsersList(_cachedAdminUsers);
+}, 200);
+
+async function renderAdminUsersList(preloadedProfiles = null) {
+  const listEl = document.getElementById('adminUsersList');
+  const countBadge = document.getElementById('adminUsersCountBadge');
+  if (!listEl) return;
+
+  try {
+    if (preloadedProfiles !== null) {
+      _cachedAdminUsers = preloadedProfiles;
+    } else if (!_cachedAdminUsers) {
+      renderSkeletonCards(listEl, 2);
+      _cachedAdminUsers = await apiGetAllProfilesAdmin();
+    }
+
+    const allUsers = _cachedAdminUsers || [];
+    const filtered = adminUserSearchQuery
+      ? allUsers.filter(u =>
+          (u.full_name || '').toLowerCase().includes(adminUserSearchQuery) ||
+          (u.roll_number || '').toLowerCase().includes(adminUserSearchQuery) ||
+          (u.email || '').toLowerCase().includes(adminUserSearchQuery) ||
+          (u.role || '').toLowerCase().includes(adminUserSearchQuery)
+        )
+      : allUsers;
+
+    if (countBadge) {
+      countBadge.textContent = `${filtered.length}${adminUserSearchQuery ? ' / ' + allUsers.length : ''} Users`;
+    }
+    listEl.innerHTML = '';
+
+    if (filtered.length === 0) {
+      listEl.innerHTML = '<div class="text-center py-8 text-slate-400 text-xs">No users found matching your search.</div>';
+      return;
+    }
+
+    const me = await authGetUser();
+    filtered.forEach(u => {
+      const isAdminRole = u.role === 'admin';
+      const isSelf = me && me.uid === u.id;
+      const row = document.createElement('div');
+      row.className = 'p-3.5 rounded-xl border border-slate-200 bg-white hover:border-slate-300 transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-3';
+      row.innerHTML = `
+        <div class="space-y-1 text-ellipsis-wrap">
+          <div class="flex items-center gap-2 flex-wrap">
+            <span class="text-xs font-bold text-slate-900">${escapeHtml(u.full_name || 'Unnamed User')}</span>
+            <span class="text-[11px] font-mono font-semibold bg-slate-100 text-slate-700 px-2 py-0.5 rounded">${escapeHtml(u.roll_number || 'NO ROLL')}</span>
+            <span class="text-[10px] font-bold px-2 py-0.5 rounded-full uppercase ${isAdminRole ? 'bg-amber-100 text-amber-800' : 'bg-blue-50 text-blue-700'}">${escapeHtml(u.role || 'student')}</span>
+          </div>
+          <div class="text-[11px] text-slate-500 flex items-center gap-2 flex-wrap">
+            <span>✉️ ${escapeHtml(u.email || 'No email')}</span>
+            <span>· 🎂 DOB: ${escapeHtml(u.dob || 'Not set')}</span>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <button type="button" class="btn-edit-user px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-[11px] font-semibold transition-all">
+            ✏️ Edit
+          </button>
+          ${!isSelf ? `
+            <button type="button" class="btn-delete-user px-3 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 rounded-lg text-[11px] font-semibold transition-all">
+              Delete
+            </button>
+          ` : '<span class="text-[10px] text-slate-400 px-2">You</span>'}
+        </div>
+      `;
+      row.querySelector('.btn-edit-user')?.addEventListener('click', () => openAdminEditUserModal(u));
+      row.querySelector('.btn-delete-user')?.addEventListener('click', () => handleAdminDeleteUser(u));
+      listEl.appendChild(row);
+    });
+  } catch (err) {
+    console.error('Render admin users error:', err);
+    listEl.innerHTML = `<div class="p-3 text-xs text-rose-600 bg-rose-50 rounded-xl">Failed to load users: ${escapeHtml(err.message)}</div>`;
+  }
+}
+
+function openAdminEditUserModal(userObj) {
+  const modal = document.getElementById('adminEditUserModal');
+  if (!modal || !userObj) return;
+  _lastActiveElement = document.activeElement;
+  document.getElementById('adminEditUserUid').value = userObj.id;
+  document.getElementById('adminEditUserEmail').textContent = userObj.email || 'No email';
+  document.getElementById('adminEditUserRole').textContent = (userObj.role || 'student').toUpperCase();
+  document.getElementById('adminEditUserName').value = userObj.full_name || '';
+  document.getElementById('adminEditUserRoll').value = userObj.roll_number || '';
+  const dobEl = document.getElementById('adminEditUserDob');
+  if (dobEl) {
+    dobEl.max = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date());
+    dobEl.value = userObj.dob || '';
+  }
+  const msgEl = document.getElementById('adminEditUserMsg');
+  if (msgEl) msgEl.textContent = '';
+  modal.classList.remove('hidden');
+  setTimeout(() => document.getElementById('adminEditUserName')?.focus(), 50);
+}
+
+function closeAdminEditUserModal() {
+  const modal = document.getElementById('adminEditUserModal');
+  if (modal) modal.classList.add('hidden');
+  if (_lastActiveElement && typeof _lastActiveElement.focus === 'function') {
+    _lastActiveElement.focus();
+    _lastActiveElement = null;
+  }
+}
+
+async function handleSaveAdminUser() {
+  const uid = document.getElementById('adminEditUserUid')?.value;
+  const fullName = (document.getElementById('adminEditUserName')?.value || '').trim();
+  const rollNumber = (document.getElementById('adminEditUserRoll')?.value || '').trim().toUpperCase();
+  const dob = (document.getElementById('adminEditUserDob')?.value || '').trim();
+  const msgEl = document.getElementById('adminEditUserMsg');
+  const saveBtn = document.getElementById('btnAdminSaveUser');
+
+  if (!fullName) {
+    msgEl.textContent = 'Full name is required.';
+    msgEl.className = 'text-xs font-medium text-rose-600';
+    return;
+  }
+
+  msgEl.textContent = 'Updating user...';
+  msgEl.className = 'text-xs font-medium text-amber-600';
+  if (saveBtn) { saveBtn.disabled = true; saveBtn.textContent = 'Saving...'; }
+
+  try {
+    await apiAdminUpdateUser({ uid, fullName, rollNumber, dob });
+    _cachedAdminUsers = null;
+    await renderAdminDashboard();
+    msgEl.textContent = 'User details updated!';
+    msgEl.className = 'text-xs font-medium text-emerald-600';
+    setTimeout(() => closeAdminEditUserModal(), 400);
+  } catch (err) {
+    console.error('Admin update user error:', err);
+    msgEl.textContent = (err.message || '').includes('roll_number_exists')
+      ? 'This roll number is already locked to another user.'
+      : (err.message || 'Could not update user.');
+    msgEl.className = 'text-xs font-medium text-rose-600';
+  } finally {
+    if (saveBtn) { saveBtn.disabled = false; saveBtn.textContent = 'Save User'; }
+  }
+}
+
+async function handleAdminDeleteUser(userObj) {
+  if (!userObj || !userObj.id) return;
+  if (!confirm(`Delete profile & roll number lock for "${userObj.full_name || userObj.email}" (${userObj.roll_number || 'No Roll'})?`)) {
+    return;
+  }
+  try {
+    await apiAdminDeleteUser(userObj.id);
+    _cachedAdminUsers = null;
+    await renderAdminDashboard();
+    showModal('User Removed', `Profile and roll number lock for ${userObj.full_name || userObj.email} were removed.`, 'success');
+  } catch (err) {
+    console.error('Admin delete user error:', err);
+    showModal('Delete Error', err.message || 'Could not remove user.', 'error');
+  }
+}
+
+async function handleSyncLegacyRolls() {
+  const btn = document.getElementById('btnSyncRollNumbers');
+  const statusEl = document.getElementById('adminSyncStatus');
+  if (btn) { btn.disabled = true; btn.textContent = 'Syncing...'; }
+  if (statusEl) {
+    statusEl.className = 'text-xs font-medium p-3 rounded-xl border bg-slate-50 border-slate-200 text-slate-600';
+    statusEl.textContent = 'Checking existing users and locking legacy roll numbers...';
+    statusEl.classList.remove('hidden');
+  }
+
+  try {
+    const res = await apiSyncRollNumbersAdmin();
+    if (statusEl) {
+      if (res.conflicts.length > 0) {
+        statusEl.className = 'text-xs font-medium p-3 rounded-xl border bg-amber-50 border-amber-200 text-amber-800';
+        const conflictSummary = res.conflicts.map(c => `${c.rollNumber} (${c.name || c.email})`).join(', ');
+        statusEl.textContent = `Synced ${res.synced} new locks, ${res.alreadyLocked} already locked. Conflicts (${res.conflicts.length}): ${conflictSummary} — please edit conflicting users below.`;
+      } else {
+        statusEl.className = 'text-xs font-medium p-3 rounded-xl border bg-emerald-50 border-emerald-200 text-emerald-700';
+        statusEl.textContent = `Roll number sync complete: ${res.synced} newly locked, ${res.alreadyLocked} already locked, ${res.skippedEmpty} blank.`;
+      }
+    }
+    _cachedAdminUsers = null;
+    await renderAdminUsersList();
+  } catch (err) {
+    console.error('Sync roll numbers error:', err);
+    if (statusEl) {
+      statusEl.className = 'text-xs font-medium p-3 rounded-xl border bg-rose-50 border-rose-200 text-rose-700';
+      statusEl.textContent = err.message || 'Failed to sync roll numbers.';
+    }
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = '🔄 Sync Old Roll Numbers'; }
+  }
+}
+
 
 
 // ============================================================================
@@ -1920,10 +2170,18 @@ function setupKeyboardShortcuts() {
     adminSearchQuery = (val || '').toLowerCase().trim();
     renderAdminEventsList();
   });
+  onEnter('adminUserSearch', () => {
+    const val = document.getElementById('adminUserSearch')?.value;
+    adminUserSearchQuery = (val || '').toLowerCase().trim();
+    renderAdminUsersList(_cachedAdminUsers);
+  });
+  onEnter('adminEditUserName', handleSaveAdminUser);
+  onEnter('adminEditUserRoll', handleSaveAdminUser);
+  onEnter('adminEditUserDob', handleSaveAdminUser);
 
   // Global Escape Key & Tab Focus Trap Listener for Accessible Modals
   document.addEventListener('keydown', (e) => {
-    const modalIds = ['customModal', 'editEventModal', 'resetPasswordModal', 'forgotPasswordModal', 'completeProfileModal', 'editProfileModal'];
+    const modalIds = ['customModal', 'editEventModal', 'resetPasswordModal', 'forgotPasswordModal', 'completeProfileModal', 'editProfileModal', 'adminEditUserModal'];
     const openModalEl = modalIds.map(id => document.getElementById(id)).find(el => el && !el.classList.contains('hidden'));
     if (!openModalEl) return;
 
@@ -1934,6 +2192,7 @@ function setupKeyboardShortcuts() {
       if (openModalEl.id === 'customModal') { closeCustomModal(); return; }
       if (openModalEl.id === 'completeProfileModal') { closeCompleteProfileModal(); return; }
       if (openModalEl.id === 'editProfileModal') { closeProfileModal(); return; }
+      if (openModalEl.id === 'adminEditUserModal') { closeAdminEditUserModal(); return; }
     }
 
     if (e.key === 'Tab') {

@@ -757,15 +757,146 @@ async function apiGetAllRegistrationsAdmin() {
   return regs;
 }
 
-// Admin: all user profiles (for audit log display)
+// Admin: all user profiles (for Users directory & audit log display)
 async function apiGetAllProfilesAdmin() {
   const snap = await _db.collection('users').get();
   const profiles = [];
   snap.forEach(doc => {
     const d = doc.data();
-    profiles.push({ id: doc.id, full_name: d.name || '', roll_number: d.rollNumber || '' });
+    profiles.push({
+      id: doc.id,
+      full_name: d.name || '',
+      roll_number: d.rollNumber || '',
+      email: d.email || '',
+      dob: d.dob || '',
+      role: d.role || 'student',
+      created_at: d.createdAt?.toDate?.() || null
+    });
   });
+  profiles.sort((a, b) => (a.full_name || a.email || '').localeCompare(b.full_name || b.email || ''));
   return profiles;
+}
+
+// Admin: edit any user's name, rollNumber, and DOB safely with unique roll_numbers swap
+async function apiAdminUpdateUser({ uid, fullName, rollNumber, dob }) {
+  const actor = _auth.currentUser;
+  if (!actor) throw new Error('Not authenticated');
+  if (!uid) throw new Error('User ID is required');
+  const cleanName = (fullName || '').trim();
+  if (!cleanName || cleanName.length > 100) {
+    throw new Error('Please enter a valid full name (1-100 characters).');
+  }
+  const cleanRoll = _normalizeRollNumber(rollNumber);
+  if (cleanRoll && !/^[A-Z0-9_-]{1,50}$/.test(cleanRoll)) {
+    throw new Error('Roll number can only contain letters, numbers, hyphens (-) or underscores (_).');
+  }
+  const cleanDob = String(dob || '').trim();
+  if (cleanDob) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(cleanDob)) {
+      throw new Error('Date of birth must be in YYYY-MM-DD format.');
+    }
+    const parsed = new Date(cleanDob + 'T00:00:00Z');
+    if (Number.isNaN(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== cleanDob) {
+      throw new Error('Please enter a valid calendar date of birth.');
+    }
+    const todayIst = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date());
+    if (cleanDob < '1900-01-01' || cleanDob > todayIst) {
+      throw new Error('Date of birth cannot be in the future.');
+    }
+  }
+
+  const userRef = _db.collection('users').doc(uid);
+  await _db.runTransaction(async (tx) => {
+    const userSnap = await tx.get(userRef);
+    if (!userSnap.exists) throw new Error('User record not found.');
+    const oldRoll = _normalizeRollNumber(userSnap.data().rollNumber);
+    const newRollRef = cleanRoll ? _db.collection('roll_numbers').doc(cleanRoll) : null;
+    const newRollSnap = newRollRef ? await tx.get(newRollRef) : null;
+    const oldRollRef = (oldRoll && oldRoll !== cleanRoll) ? _db.collection('roll_numbers').doc(oldRoll) : null;
+    const oldRollSnap = oldRollRef ? await tx.get(oldRollRef) : null;
+
+    if (newRollSnap && newRollSnap.exists && newRollSnap.data()?.uid !== uid) {
+      throw new Error('roll_number_exists');
+    }
+    if (oldRollRef && oldRollSnap && oldRollSnap.exists && oldRollSnap.data()?.uid === uid) {
+      tx.delete(oldRollRef);
+    }
+    if (newRollRef && newRollSnap && !newRollSnap.exists) {
+      tx.set(newRollRef, {
+        uid,
+        rollNumber: cleanRoll,
+        createdAt: firebase.firestore.FieldValue.serverTimestamp()
+      });
+    }
+    tx.update(userRef, {
+      name: cleanName,
+      rollNumber: cleanRoll,
+      dob: cleanDob
+    });
+  });
+}
+
+// Admin: delete user profile document and release owned roll_numbers lock
+async function apiAdminDeleteUser(uid) {
+  const actor = _auth.currentUser;
+  if (!actor) throw new Error('Not authenticated');
+  if (!uid) throw new Error('User ID is required');
+  if (actor.uid === uid) throw new Error('You cannot delete your own active admin record.');
+
+  const userRef = _db.collection('users').doc(uid);
+  await _db.runTransaction(async (tx) => {
+    const userSnap = await tx.get(userRef);
+    if (!userSnap.exists) return;
+    const oldRoll = _normalizeRollNumber(userSnap.data().rollNumber);
+    const rollRef = oldRoll ? _db.collection('roll_numbers').doc(oldRoll) : null;
+    const rollSnap = rollRef ? await tx.get(rollRef) : null;
+    if (rollRef && rollSnap && rollSnap.exists && rollSnap.data()?.uid === uid) {
+      tx.delete(rollRef);
+    }
+    tx.delete(userRef);
+  });
+}
+
+// Admin: backfill roll_numbers/{roll} locks for legacy user accounts created before roll lock
+async function apiSyncRollNumbersAdmin() {
+  const actor = _auth.currentUser;
+  if (!actor) throw new Error('Not authenticated');
+  const snap = await _db.collection('users').get();
+  let synced = 0;
+  let alreadyLocked = 0;
+  let skippedEmpty = 0;
+  const conflicts = [];
+
+  for (const userDoc of snap.docs) {
+    const d = userDoc.data();
+    const cleanRoll = _normalizeRollNumber(d.rollNumber);
+    if (!cleanRoll) {
+      skippedEmpty++;
+      continue;
+    }
+    if (!/^[A-Z0-9_-]{1,50}$/.test(cleanRoll)) {
+      conflicts.push({ uid: userDoc.id, name: d.name || '', email: d.email || '', rollNumber: cleanRoll, reason: 'Invalid format' });
+      continue;
+    }
+    const rollRef = _db.collection('roll_numbers').doc(cleanRoll);
+    const rollSnap = await rollRef.get();
+    if (rollSnap.exists) {
+      const ownerUid = rollSnap.data()?.uid;
+      if (ownerUid === userDoc.id) {
+        alreadyLocked++;
+      } else {
+        conflicts.push({ uid: userDoc.id, name: d.name || '', email: d.email || '', rollNumber: cleanRoll, reason: 'Already locked to another user' });
+      }
+      continue;
+    }
+    await rollRef.set({
+      uid: userDoc.id,
+      rollNumber: cleanRoll,
+      createdAt: firebase.firestore.FieldValue.serverTimestamp()
+    });
+    synced++;
+  }
+  return { synced, alreadyLocked, skippedEmpty, conflicts };
 }
 
 // ─── REALTIME (onSnapshot listener for student events view) ──────────────────

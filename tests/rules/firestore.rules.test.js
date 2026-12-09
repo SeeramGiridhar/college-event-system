@@ -67,6 +67,13 @@ describe('Layer B — Firestore Security Rules Tests (Emulator)', () => {
         rollNumber: '21A91A05T2',
         createdAt: Timestamp.now()
       });
+      await setDoc(doc(db, 'users', 'oauth-stu'), {
+        name: 'TEST_OAuth Stu',
+        rollNumber: '',
+        email: 'oauth@college.edu',
+        role: 'student',
+        createdAt: Timestamp.now()
+      });
       await setDoc(doc(db, 'events', 'ev_pub'), {
         title: 'TEST_Published Event',
         date: '2099-05-01',
@@ -147,19 +154,33 @@ describe('Layer B — Firestore Security Rules Tests (Emulator)', () => {
     await assertFails(updateDoc(doc(stuADb, 'users', STUDENT_A), { email: 'hacked@college.edu' }));
     await assertFails(deleteDoc(doc(stuADb, 'users', STUDENT_A)));
 
-    // Roll number uniqueness: Student A CANNOT claim Student B's roll number or update rollNumber without roll_numbers claim
+    // Roll number locked after set: Student A CANNOT change already-set rollNumber (even with batch),
+    // and CANNOT claim Student B's roll number, list roll_numbers, or delete Student B's roll lock
     await assertFails(updateDoc(doc(stuADb, 'users', STUDENT_A), { rollNumber: '21A91A0599' }));
     await assertFails(setDoc(doc(stuADb, 'roll_numbers', '21A91A05T2'), { uid: STUDENT_A, rollNumber: '21A91A05T2' }));
     await assertFails(getDocs(collection(stuADb, 'roll_numbers')));
     await assertFails(updateDoc(doc(stuADb, 'roll_numbers', '21A91A05T1'), { uid: STUDENT_B }));
     await assertFails(deleteDoc(doc(stuADb, 'roll_numbers', '21A91A05T2')));
 
-    // Student A CAN atomically claim an unclaimed roll number and update users/{uid}
-    const swapBatch = writeBatch(stuADb);
-    swapBatch.delete(doc(stuADb, 'roll_numbers', '21A91A05T1'));
-    swapBatch.set(doc(stuADb, 'roll_numbers', '21A91A0599'), { uid: STUDENT_A, rollNumber: '21A91A0599' });
-    swapBatch.update(doc(stuADb, 'users', STUDENT_A), { name: 'TEST_Updated', rollNumber: '21A91A0599', dob: '2003-08-15' });
-    await assertSucceeds(swapBatch.commit());
+    const stuSwapBatch = writeBatch(stuADb);
+    stuSwapBatch.delete(doc(stuADb, 'roll_numbers', '21A91A05T1'));
+    stuSwapBatch.set(doc(stuADb, 'roll_numbers', '21A91A0599'), { uid: STUDENT_A, rollNumber: '21A91A0599' });
+    stuSwapBatch.update(doc(stuADb, 'users', STUDENT_A), { rollNumber: '21A91A0599' });
+    await assertFails(stuSwapBatch.commit());
+
+    // OAuth student with initial blank rollNumber ('') CAN claim an unclaimed rollNumber once atomically
+    const oauthDb = testEnv.authenticatedContext('oauth-stu', { email: 'oauth@college.edu' }).firestore();
+    const oauthBatch = writeBatch(oauthDb);
+    oauthBatch.set(doc(oauthDb, 'roll_numbers', '21A91A0588'), { uid: 'oauth-stu', rollNumber: '21A91A0588' });
+    oauthBatch.update(doc(oauthDb, 'users', 'oauth-stu'), { name: 'TEST_OAuth Ready', rollNumber: '21A91A0588' });
+    await assertSucceeds(oauthBatch.commit());
+
+    // Admin CAN atomically update any student's rollNumber and roll_numbers lock
+    const adminSwapBatch = writeBatch(adminDb);
+    adminSwapBatch.delete(doc(adminDb, 'roll_numbers', '21A91A05T1'));
+    adminSwapBatch.set(doc(adminDb, 'roll_numbers', '21A91A0599'), { uid: STUDENT_A, rollNumber: '21A91A0599' });
+    adminSwapBatch.update(doc(adminDb, 'users', STUDENT_A), { name: 'TEST_Admin Fixed Roll', rollNumber: '21A91A0599', dob: '2003-08-15' });
+    await assertSucceeds(adminSwapBatch.commit());
 
     // New student cannot self-assign role:'admin', can self-create role:'student'
     await assertFails(setDoc(doc(newStuDb, 'users', 'new-stu'), { name: 'Hacker', email: 'new@college.edu', role: 'admin' }));

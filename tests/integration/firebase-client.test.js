@@ -43,7 +43,8 @@ return {
   apiFetchEventsWithCounts, apiFetchEventsAdmin, apiFetchEventById,
   apiCreateEvent, apiUpdateEvent, apiDeleteEvent,
   apiRegisterForEvent, apiGetMyRegistrations, apiVerifyEntry, apiMarkEntered,
-  apiGetAllRegistrationsAdmin, apiGetAllProfilesAdmin, setupRealtime, teardownRealtime
+  apiGetAllRegistrationsAdmin, apiGetAllProfilesAdmin, apiAdminUpdateUser, apiAdminDeleteUser, apiSyncRollNumbersAdmin,
+  setupRealtime, teardownRealtime
 };
 })`;
   const factory = vm.runInThisContext(wrapper, { filename: 'firebase-client.js' });
@@ -90,24 +91,44 @@ describe('Layer C — Integration Tests (firebase-client.js <-> Firebase Emulato
       email: 'test_int1@college.edu'
     });
 
-    await api.updateMyProfile({ fullName: 'TEST_Updated Name', rollNumber: '21a91a0599', dob: '2003-08-15' });
+    // Same student keeps rollNumber and updates Name + DOB
+    await api.updateMyProfile({ fullName: 'TEST_Updated Name', rollNumber: '21A91A0501', dob: '2003-08-15' });
     const updated = await api.getMyProfile();
     expect(updated.full_name).toBe('TEST_Updated Name');
-    expect(updated.roll_number).toBe('21A91A0599');
+    expect(updated.roll_number).toBe('21A91A0501');
     expect(updated.dob).toBe('2003-08-15');
-    await expect(api.updateMyProfile({ fullName: 'TEST_Updated Name', rollNumber: '21a91a0599', dob: '2099-01-01' })).rejects.toThrow('future');
+    // Student CANNOT change already-set rollNumber or set future DOB
+    await expect(api.updateMyProfile({ fullName: 'TEST_Updated Name', rollNumber: '21a91a0599', dob: '2003-08-15' })).rejects.toThrow();
+    await expect(api.updateMyProfile({ fullName: 'TEST_Updated Name', rollNumber: '21A91A0501', dob: '2099-01-01' })).rejects.toThrow('future');
 
     await api.authSignOut();
     expect(await api.authGetUser()).toBeNull();
 
-    // Another user CANNOT register with already-taken roll number '21A91A0599' (and rolled-back Auth account stays clean)
+    // Another user CANNOT register with already-taken roll number '21A91A0501' (and rolled-back Auth account stays clean)
     await expect(api.authSignUp({
       email: 'test_dup_roll@college.edu',
       password: 'Password#123',
       fullName: 'TEST_Dup Roll',
-      rollNumber: '21a91a0599'
+      rollNumber: '21a91a0501'
     })).rejects.toThrow('roll_number_exists');
     expect(await api.authGetUser()).toBeNull();
+
+    // Admin signs up -> syncs roll_numbers + updates student's Name, Roll Number & DOB cleanly
+    await api.authSignUp({
+      email: 'seeramgiridhar22@gmail.com',
+      password: 'MasterPassword#123',
+      fullName: 'TEST_Master Admin',
+      rollNumber: 'ADMINM'
+    });
+    const syncRes = await api.apiSyncRollNumbersAdmin();
+    expect(syncRes.alreadyLocked).toBeGreaterThanOrEqual(2);
+    await api.apiAdminUpdateUser({ uid: res.session.user.uid, fullName: 'TEST_Admin Edited Name', rollNumber: '21A91A0577', dob: '2002-11-20' });
+    const allProfiles = await api.apiGetAllProfilesAdmin();
+    expect(allProfiles.find(p => p.id === res.session.user.uid)).toMatchObject({
+      full_name: 'TEST_Admin Edited Name',
+      roll_number: '21A91A0577',
+      dob: '2002-11-20'
+    });
   });
 
   it('TC-INT-01..09: Full Admin Event CRUD -> Student Fetch/Register/Duplicate/Capacity/Expiry -> Gate Verify/MarkEntered -> Cascade Delete', async () => {

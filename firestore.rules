@@ -135,6 +135,11 @@ service cloud.firestore {
         );
     }
 
+    // Check if user has no rollNumber set yet (e.g., initial Google OAuth onboarding)
+    function isInitialRollMissing() {
+      return !('rollNumber' in resource.data) || resource.data.rollNumber == '';
+    }
+
     // Check if user's rollNumber changed during update
     function isRollUnchanged() {
       return (!('rollNumber' in resource.data) && !('rollNumber' in request.resource.data)) ||
@@ -234,12 +239,12 @@ service cloud.firestore {
       );
 
       // On update by user, only name, rollNumber, and dob may be modified; role and email are immutable
-      // Changing rollNumber requires an atomic claim in roll_numbers/{rollNumber} owned by the user
+      // Students cannot modify an already-set rollNumber (admin-only); initial empty rollNumber (OAuth) requires roll_numbers claim
       // Admins can update any user document
       allow update: if isAuthenticated() && isValidUser(request.resource.data) && (
         (isOwner(userId) &&
           request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'rollNumber', 'dob']) &&
-          (isRollUnchanged() || hasValidRollClaim(userId, request.resource.data))
+          (isRollUnchanged() || (isInitialRollMissing() && hasValidRollClaim(userId, request.resource.data)))
         ) ||
         isAdmin()
       );

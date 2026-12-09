@@ -107,6 +107,7 @@ test.describe('Layer D/E/I/J/K/L — E2E, Access Control, A11y, Responsive & Tim
     await page.click('#btnEditProfile');
     await expect(page.locator('#editProfileModal')).toBeVisible();
     await expect(page.locator('#profEmail')).toHaveText(ENV.TEST_STUDENT_EMAIL);
+    await expect(page.locator('#profRollNumber')).toBeDisabled();
     await page.fill('#profFullName', 'TEST_Rahul Updated');
     await page.fill('#profDob', '2004-05-12');
     await page.click('#btnSaveProfile');
@@ -304,6 +305,28 @@ test.describe('Layer D/E/I/J/K/L — E2E, Access Control, A11y, Responsive & Tim
     await expect(page.locator('#entryVerificationResult')).toContainText('ALREADY ENTERED', { timeout: 10000 });
     await expect(page.locator('#adminStatsPills')).toContainText(/Entered\s*1/);
     await expect(page.locator('#adminStatsPills')).toContainText(/Pending\s*0/);
+
+    // 3b. Admin Users & Roll Numbers Tab: view all users, sync legacy locks, edit student Name/Roll/DOB
+    await page.click('#adminTabUsersBtn');
+    await expect(page.locator('#adminUsersPanel')).toBeVisible();
+    await expect(page.locator('#adminUsersList')).toContainText(ENV.TEST_STUDENT_NAME);
+    await expect(page.locator('#adminUsersList')).toContainText(ENV.TEST_STUDENT2_NAME);
+    await page.click('#btnSyncRollNumbers');
+    await expect(page.locator('#adminSyncStatus')).toContainText('Roll number sync complete', { timeout: 10000 });
+
+    const studentRow = page.locator('#adminUsersList > div', { hasText: ENV.TEST_STUDENT_EMAIL });
+    await studentRow.locator('.btn-edit-user').click();
+    await expect(page.locator('#adminEditUserModal')).toBeVisible();
+    await page.fill('#adminEditUserName', 'TEST_Rahul AdminEdited');
+    await page.fill('#adminEditUserRoll', '21A91A05T7');
+    await page.fill('#adminEditUserDob', '2003-04-10');
+    await page.click('#btnAdminSaveUser');
+    await expect(page.locator('#adminEditUserModal')).toBeHidden({ timeout: 5000 });
+    await expect(page.locator('#adminUsersList')).toContainText('TEST_Rahul AdminEdited');
+    await expect(page.locator('#adminUsersList')).toContainText('21A91A05T7');
+    await expect(page.locator('#adminUsersList')).toContainText('2003-04-10');
+    await page.click('#adminTabOpsBtn');
+    await expect(page.locator('#adminOpsPanel')).toBeVisible();
 
     // 4. Resilience: camera QR toggle without camera device (Chromium) + offline mode friendly error
     if (page.context().browser().browserType().name() === 'chromium') {
